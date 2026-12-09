@@ -1,0 +1,11 @@
+pandas==2.3.3
+pyarrow==23.0.0      # parquet reader for pandas
+ipykernel==7.1.0     # runs notebook cells in VS Code
+duckdb==1.5.2        # SQL engine for the src/ pipeline
+matplotlib==3.10.8   # plots in notebooks
+pyshp==3.1.7         # reads the TLC taxi zone map (shapefile)
+shapely==2.2.0       # measures distances between zone outlines
+statsmodels==0.14.6  # linear quantile regression (stage 6 base model)
+numpy==2.4.1         # arrays; pinned to the version that produced the stage 4-5 results
+scipy==1.17.0        # used by statsmodels; pinned to the same date as numpy
+mlflow==3.18.0       # experiment tracking: a record of every model run (stage 6)

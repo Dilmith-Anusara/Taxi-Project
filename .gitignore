@@ -1,0 +1,9 @@
+data/
+.ipynb_checkpoints/
+__pycache__/
+references/*.pdf
+.venv/
+mlflow.db
+mlruns/
+mlartifacts/
+.claude/settings.local.json
