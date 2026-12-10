@@ -30,7 +30,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Run scripts from the repo root, e.g. `python src/clean.py 2025` (the year to clean; 2025 if left out). After cleaning, `python src/summary.py 2025` builds the baseline table and `python src/score_baseline.py 2025` scores it on later months. Notebooks in `notebooks/` are numbered in reading order.
+Run scripts from the repo root, e.g. `python src/clean.py 2025` (the year to clean; 2025 if left out). After cleaning, `python src/summary.py 2025` builds the baseline table and `python src/score_baseline.py 2025` scores it on later months. The models run next: `python src/model_linear.py`, then `python src/linear_interactions.py` (it reads the first one's saved predictions); each takes about 20 minutes. `mlflow ui --backend-store-uri sqlite:///mlflow.db` shows the recorded runs. Notebooks in `notebooks/` are numbered in reading order.
 
 ## Cleaning rules
 
