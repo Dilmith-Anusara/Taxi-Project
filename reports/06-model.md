@@ -88,14 +88,14 @@ Share of trips at or below the typical time, September to December (target 50%):
 
 ## Next: bagging
 
-**Model (not yet confirmed).** A quantile regression forest is the candidate: it keeps the trip times in each leaf, so one forest gives both the median and the 90th percentile. An ordinary random forest predicts only the average.
+**Model (confirmed 2026-12-10).** A quantile regression forest: it keeps the trip times in each leaf, so one forest gives both the median and the 90th percentile. An ordinary random forest predicts only the average.
 
 **To decide before fitting**
 
 1. How the zone is given to the trees.
 2. The smallest leaf size (the table needs 100 trips for a 90th percentile).
 3. Where settings are chosen. Proposal: on the April to August folds, keeping September to December for the report.
-4. A trial on a sample for run time and memory.
+4. A trial for run time and memory. **Done 2026-12-13** (notebook run, exploratory; trained March to July, 146,756 trips, predicted August, 25,406 trips; inputs zone usual time, hour, weekend; smallest box 30, all trips kept): 100 trees took 15.3 s to fit and 2.7 s to predict, and the model is 81.9 MB (10 trees: 1.1 s, 0.4 to 0.5 s, 10.3 MB). About 110 forests (two box sizes, five values of k) would take roughly 33 minutes, without scoring.
 
 **To check after fitting**
 
