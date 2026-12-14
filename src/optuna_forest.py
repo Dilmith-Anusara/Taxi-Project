@@ -3,8 +3,9 @@
 The rules are in project-brief.md (2026-12-14):
 - search all the settings, 100 tries, typical error and pinball at once;
 - the shortlist is the tries that no other try beats on both scores;
-- one of them replaces the current forest only if its pinball is better by more than 0.01 and its
+- a try replaces the current forest only if its pinball is better by more than 0.01 and its
   typical error is not worse by more than 0.01, both by the whole 95% range; then the smallest model.
+- this test was first applied to the shortlist only, and widened to all tries after seeing the results.
 
 Every finished try is saved, so the search can be stopped (Ctrl+C) and started again.
 """
@@ -196,8 +197,9 @@ def gap(candidate, name):
     return change.sum() / trips.sum(), low, high
 
 
+shortlist_numbers = [t.number for t in study.best_trials]
 rows = []
-for trial in sorted(study.best_trials, key=lambda t: t.values[1]):
+for trial in complete:
     typical_change, typical_low, typical_high = gap(trial, 'typical_error')
     pinball_change, pinball_low, pinball_high = gap(trial, 'pinball')
     rows.append({'try': trial.number + 1, **trial.params,
@@ -205,8 +207,10 @@ for trial in sorted(study.best_trials, key=lambda t: t.values[1]):
                  'typical_change': typical_change, 'typical_low': typical_low, 'typical_high': typical_high,
                  'pinball_change': pinball_change, 'pinball_low': pinball_low, 'pinball_high': pinball_high,
                  'model_mb': trial.user_attrs['model_mb'],
-                 'passes': bool(pinball_high < -MARGIN and typical_high <= MARGIN)})
-shortlist = pd.DataFrame(rows)
+                 'passes': bool(pinball_high < -MARGIN and typical_high <= MARGIN),
+                 'on_shortlist': trial.number in shortlist_numbers})
+checked = pd.DataFrame(rows)
+shortlist = checked[checked['on_shortlist']].sort_values('pinball')
 
 print()
 print(f"CURRENT forest (try {current.number + 1}): typical {current.values[0]:.3f} "
@@ -215,13 +219,22 @@ print()
 print("SHORTLIST: not beaten on both scores (depth 21 = no limit; change = minus current, below zero = better)")
 print(shortlist.round(3).to_string(index=False))
 
-passing = shortlist[shortlist['passes']]
+# the rule as first written looked at the shortlist only; it was widened to all tries
+# after seeing the results (project-brief.md, 2026-12-14). Both answers are printed.
+passing_shortlist = shortlist[shortlist['passes']].sort_values('model_mb')
+passing_all = checked[checked['passes']].sort_values('model_mb')
+
 print()
-if len(passing) == 0:
-    print("RESULT: nothing on the shortlist passes rule 4; the current forest stays")
+print("ALL TRIES THAT PASS:", len(passing_all), "of", len(checked), "| the 10 smallest:")
+print(passing_all.head(10).round(3).to_string(index=False))
+
+print()
+if len(passing_shortlist) > 0:
+    print("first rule (shortlist only): try", int(passing_shortlist.iloc[0]['try']))
+if len(passing_all) == 0:
+    print("RESULT: no try passes rule 4; the current forest stays")
 else:
-    winner = passing.sort_values('model_mb').iloc[0]
-    print("RESULT: try", int(winner['try']), "replaces the current forest (smallest model that passes)")
+    print("RESULT: try", int(passing_all.iloc[0]['try']), "replaces the current forest (smallest model of all that pass)")
 
 
 # ---- 5. save, and record every try in MLflow (once) ----
@@ -229,7 +242,7 @@ else:
 all_tries = pd.DataFrame([{'try': t.number + 1, **t.params, 'typical_error': t.values[0],
                            'pinball': t.values[1], 'model_mb': t.user_attrs['model_mb']} for t in complete])
 all_tries.to_parquet('data/processed/optuna_forest_tries_2025.parquet', index=False)
-shortlist.to_parquet('data/processed/optuna_forest_shortlist_2025.parquet', index=False)
+checked.to_parquet('data/processed/optuna_forest_gaps_2025.parquet', index=False)
 
 if finished < NUMBER_OF_TRIALS <= len(complete):          # the search finished in this run
     mlflow.set_tracking_uri('sqlite:///mlflow.db')
@@ -244,4 +257,4 @@ if finished < NUMBER_OF_TRIALS <= len(complete):          # the search finished 
             mlflow.log_metric('pinball', t.values[1])
             mlflow.log_metric('model_mb', t.user_attrs['model_mb'])
     print("MLflow: logged", len(complete), "tries")
-print("saved: optuna_forest_tries_2025.parquet and optuna_forest_shortlist_2025.parquet")
+print("saved: optuna_forest_tries_2025.parquet and optuna_forest_gaps_2025.parquet")

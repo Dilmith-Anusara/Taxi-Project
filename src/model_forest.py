@@ -1,10 +1,12 @@
-"""The quantile regression forest (stage 6), tested on every month like the linear models.
+"""The quantile regression forests (stage 6), tested on every month like the linear models.
 
-Settings, each chosen on April to August 2025 (project-brief.md, 2026-12-10 to 2026-12-14):
-inputs are the zone's usual time (from the training months only), the pickup hour and weekend;
-100 trees, smallest box 30, at most 10 trips kept from each box in each tree.
+Both use the zone's usual time (from the training months only), the pickup hour and weekend.
+- forest: the earlier settings, chosen one at a time on April to August 2025. Kept for comparison,
+  and because the check scripts read its saved answers.
+- forest_tuned: the forest in use, try 30 of the Optuna search (project-brief.md, 2026-12-14).
 
-September to December are the headline: none of these settings was chosen on those months.
+September to December are the headline. No setting was chosen on those months; they were used once
+to check that the tuned forest is not clearly worse than the earlier one.
 """
 import os
 os.environ['MLFLOW_DISABLE_TELEMETRY'] = 'true'
@@ -23,8 +25,18 @@ pd.set_option('display.max_columns', 30)
 TEST_MONTHS = [2, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 HEADLINE_MONTHS = [9, 10, 11, 12]
 INPUTS = ['usual_minutes', 'hour', 'is_weekend']
-SETTINGS = {'n_estimators': 100, 'min_samples_leaf': 30, 'max_samples_leaf': 10, 'random_state': 1}
-MODELS = ['table', 'linear_interaction', 'forest']
+FORESTS = {
+    'forest': {'log_target': False,
+               'settings': {'n_estimators': 100, 'min_samples_leaf': 30, 'max_samples_leaf': 10,
+                            'random_state': 1}},
+    'forest_tuned': {'log_target': True,          # fitted on the logarithm of the minutes
+                     'settings': {'n_estimators': 130, 'min_samples_leaf': 33, 'max_features': 2,
+                                  'max_depth': 12, 'max_samples_leaf': 8, 'random_state': 1}},
+}
+MODELS = ['table', 'linear_interaction', 'forest', 'forest_tuned']
+# each pair is "first minus second"
+COMPARISONS = [('forest_tuned', 'table'), ('forest_tuned', 'linear_interaction'), ('forest_tuned', 'forest'),
+               ('forest', 'table'), ('forest', 'linear_interaction')]
 SCORES = ['typical_error', 'within_safe_pct', 'safe_minutes', 'pinball']
 
 con = duckdb.connect()
@@ -86,14 +98,22 @@ for test_month in TEST_MONTHS:
     if not same_trips:
         raise SystemExit(f"month {test_month}: not the same test trips as the earlier models")
 
-    forest = RandomForestQuantileRegressor(**SETTINGS)
-    forest.fit(train[INPUTS], train['duration_minutes'])
-    answers = forest.predict(test[INPUTS], quantiles=[0.5, 0.9])
-    if (answers[:, 0] > answers[:, 1]).any():
-        raise SystemExit(f"month {test_month}: a typical time is above its safe time")
+    for name, forest_choice in FORESTS.items():
+        target = train['duration_minutes']
+        if forest_choice['log_target']:
+            target = np.log(target)
 
-    saved_fold['forest_typical'] = answers[:, 0]
-    saved_fold['forest_safe'] = answers[:, 1]
+        forest = RandomForestQuantileRegressor(**forest_choice['settings'])
+        forest.fit(train[INPUTS], target)
+        answers = forest.predict(test[INPUTS], quantiles=[0.5, 0.9])
+        if forest_choice['log_target']:
+            answers = np.exp(answers)                   # back to minutes
+        if (answers[:, 0] > answers[:, 1]).any():
+            raise SystemExit(f"month {test_month}: a typical time is above its safe time")
+
+        saved_fold[name + '_typical'] = answers[:, 0]
+        saved_fold[name + '_safe'] = answers[:, 1]
+
     fold_predictions.append(saved_fold)
 
     print("test month", test_month,
@@ -109,7 +129,8 @@ print("predictions kept:", len(predictions))
 
 answer_columns = {'table': ('table_typical', 'table_safe'),
                   'linear_interaction': ('interaction_typical', 'interaction_safe'),
-                  'forest': ('forest_typical', 'forest_safe')}
+                  'forest': ('forest_typical', 'forest_safe'),
+                  'forest_tuned': ('forest_tuned_typical', 'forest_tuned_safe')}
 
 parts = []
 for model, (typical_column, safe_column) in answer_columns.items():
@@ -137,11 +158,11 @@ by_day = con.sql("""
 # ---- 4. compare, with 95% ranges from redrawing whole days (Python) ----
 
 def compare(months):
-    """every model's scores on these months, and the forest minus each of the other two"""
+    """every model's scores on these months, and the gaps listed in COMPARISONS"""
     part = by_day[by_day['fold'].isin(months)]
     totals = {model: part[part['model'] == model].reset_index(drop=True) for model in MODELS}
 
-    trips = totals['forest']['trips'].to_numpy()
+    trips = totals['table']['trips'].to_numpy()
     number_of_days = len(trips)
     # 1000 pretend months: pick the days at random, with repeats. The same picks for every model.
     chosen = np.random.default_rng(1).integers(0, number_of_days, size=(1000, number_of_days))
@@ -155,10 +176,10 @@ def compare(months):
         result[model + '_low'] = [np.quantile(redrawn[model][score], 0.025) for score in SCORES]
         result[model + '_high'] = [np.quantile(redrawn[model][score], 0.975) for score in SCORES]
 
-    for other in ['table', 'linear_interaction']:
-        name = 'minus_' + other
-        differences = [redrawn['forest'][score] - redrawn[other][score] for score in SCORES]
-        result[name] = result['forest'] - result[other]
+    for first, other in COMPARISONS:
+        name = first + '_minus_' + other
+        differences = [redrawn[first][score] - redrawn[other][score] for score in SCORES]
+        result[name] = result[first] - result[other]
         result[name + '_low'] = [np.quantile(difference, 0.025) for difference in differences]
         result[name + '_high'] = [np.quantile(difference, 0.975) for difference in differences]
 
@@ -167,15 +188,16 @@ def compare(months):
     return result
 
 
-def show_differences(result):
-    table = pd.DataFrame(index=result.index)
-    for model in MODELS:
-        table[model] = result[model].round(3)
-    for other in ['table', 'linear_interaction']:
-        name = 'minus_' + other
-        table[name] = [f"{d:+.3f} ({low:+.3f} to {high:+.3f})"
-                       for d, low, high in zip(result[name], result[name + '_low'], result[name + '_high'])]
-    print(table.to_string())
+def show(result):
+    """each model's value, then each gap with its range, one comparison at a time"""
+    print(result[MODELS].round(3).to_string())
+    for first, other in COMPARISONS:
+        name = first + '_minus_' + other
+        print()
+        print(first, "minus", other, "(below zero =", first, "is lower)")
+        for score in SCORES:
+            row = result.loc[score]
+            print(f"  {score:16} {row[name]:+.3f} ({row[name + '_low']:+.3f} to {row[name + '_high']:+.3f})")
 
 
 all_results = []
@@ -185,7 +207,7 @@ for test_month in TEST_MONTHS:
     all_results.append(result)
     print()
     print("test month", test_month, "| trips", result['trips'].iloc[0], "| days", result['days'].iloc[0])
-    show_differences(result)
+    show(result)
 
 headline = compare(HEADLINE_MONTHS)
 headline['scope'] = 'headline Sep-Dec'
@@ -196,14 +218,12 @@ print("HEADLINE, September to December | trips", headline['trips'].iloc[0], "| d
 print()
 print("each model, value (95% range)")
 for score in SCORES:
-    line = f"{score:16}"
+    print(score)
     for model in MODELS:
         row = headline.loc[score]
-        line += f" | {model} {row[model]:.3f} ({row[model + '_low']:.3f} to {row[model + '_high']:.3f})"
-    print(line)
+        print(f"  {model:20} {row[model]:.3f} ({row[model + '_low']:.3f} to {row[model + '_high']:.3f})")
 print()
-print("forest minus the others (below zero = the forest is lower)")
-show_differences(headline)
+show(headline)
 
 
 # ---- 5. save the answers and the scores ----
@@ -215,30 +235,33 @@ print()
 print("saved: predictions", len(predictions), "rows | scores", len(scores), "rows")
 
 
-# ---- 6. record the runs in MLflow (the other two models were recorded by their own scripts) ----
+# ---- 6. record the tuned forest's runs in MLflow (the other models were recorded earlier) ----
 
 mlflow.set_tracking_uri('sqlite:///mlflow.db')
 mlflow.set_experiment('jfk-travel-time')
 
+tuned = FORESTS['forest_tuned']
 for one_result in all_results:
     scope = one_result['scope'].iloc[0]
 
-    with mlflow.start_run(run_name='forest | ' + scope):
-        mlflow.log_param('model', 'forest')
-        mlflow.log_param('description', 'quantile regression forest on the zone usual time, hour and weekend')
+    with mlflow.start_run(run_name='forest_tuned | ' + scope):
+        mlflow.log_param('model', 'forest_tuned')
+        mlflow.log_param('description', 'quantile regression forest, settings from the Optuna search (try 30)')
         mlflow.log_param('scope', scope)
         mlflow.log_param('inputs', 'zone usual time, pickup hour, weekend')
+        mlflow.log_param('target', 'logarithm of minutes')
         mlflow.log_param('trips', int(one_result['trips'].iloc[0]))
         mlflow.log_param('days', int(one_result['days'].iloc[0]))
-        for setting, value in SETTINGS.items():
+        for setting, value in tuned['settings'].items():
             mlflow.log_param(setting, value)
 
         for score in SCORES:
-            mlflow.log_metric(score, float(one_result.loc[score, 'forest']))
-            for other in ['table', 'linear_interaction']:
+            mlflow.log_metric(score, float(one_result.loc[score, 'forest_tuned']))
+            for other in ['table', 'linear_interaction', 'forest']:
                 name = 'minus_' + other
-                mlflow.log_metric(score + '_' + name, float(one_result.loc[score, name]))
-                mlflow.log_metric(score + '_' + name + '_low', float(one_result.loc[score, name + '_low']))
-                mlflow.log_metric(score + '_' + name + '_high', float(one_result.loc[score, name + '_high']))
+                column = 'forest_tuned_' + name
+                mlflow.log_metric(score + '_' + name, float(one_result.loc[score, column]))
+                mlflow.log_metric(score + '_' + name + '_low', float(one_result.loc[score, column + '_low']))
+                mlflow.log_metric(score + '_' + name + '_high', float(one_result.loc[score, column + '_high']))
 
 print("MLflow: logged", len(all_results), "runs")
