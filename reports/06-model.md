@@ -1,6 +1,6 @@
 # Stage 6: model (in progress)
 
-Last updated: 2026-12-10. Decisions and their reasons are in `project-brief.md`.
+Last updated: 2026-12-14. Decisions and their reasons are in `project-brief.md`.
 
 ## What the models predict
 
@@ -29,6 +29,7 @@ Two models are fitted, one for each number. The same two numbers come from the t
 | `table` | Median and 90th percentile of past trips by zone, day type and time (the baseline) | `src/baseline.py` |
 | `linear` | Linear quantile regression on the logarithm of the duration | `src/model_linear.py` |
 | `linear_interaction` | `linear` plus a separate hour pattern for weekends | `src/linear_interactions.py` |
+| `forest` | Quantile regression forest on the zone's usual time, hour and weekend (settings below) | `src/model_forest.py` |
 
 Tool: statsmodels `QuantReg`. Runs are recorded in MLflow; predictions and scores are saved in `data/processed/` (`model_linear_*` and `model_linear_interaction_*`).
 
@@ -166,3 +167,32 @@ The number of trips each tree keeps from a box. Box 30, April to August. Each ro
 **Result:** 10, the smallest tested; all caps were within 0.01 of keeping all. A cap below 10 was not tested.
 
 **Forest settings for the final run:** zone as its usual time (k = 0), hour, weekend; 100 trees; smallest box 30; leaf cap 10.
+
+## Forest: results, September to December 2025 (2026-12-14)
+
+106,590 trips, 117 days, the same trips for all three. No forest setting was chosen on these months.
+
+| Score | `table` | `linear_interaction` | `forest` |
+|---|---|---|---|
+| Typical error, minutes | 8.418 (8.021 to 8.832) | 8.352 (7.952 to 8.769) | 8.272 (7.875 to 8.689) |
+| Within the safe time | 86.3% (84.7 to 87.8) | 85.3% (83.6 to 86.8) | 85.1% (83.4 to 86.7) |
+| Average safe time, minutes | 64.9 (63.7 to 66.0) | 63.6 (62.4 to 64.7) | 63.5 (62.3 to 64.6) |
+| Pinball | 2.350 (2.215 to 2.517) | 2.295 (2.154 to 2.468) | 2.293 (2.152 to 2.467) |
+
+Forest minus the other model (below zero means the forest is lower):
+
+| Score | minus `table` | minus `linear_interaction` |
+|---|---|---|
+| Typical error | -0.146 (-0.160 to -0.132) | -0.080 (-0.100 to -0.059) |
+| Within the safe time, points | -1.20 (-1.41 to -0.99) | -0.15 (-0.28 to -0.02) |
+| Average safe time | -1.36 (-1.40 to -1.32) | -0.10 (-0.13 to -0.06) |
+| Pinball | -0.057 (-0.073 to -0.040) | -0.002 (-0.010 to +0.006) |
+
+**Observed by month**
+
+- Against the table, typical error and pinball are lower in every test month (December's pinball range includes zero).
+- Against `linear_interaction`, the forest is worse in pinball in April to August except February (April, May, June, July, August: +0.017 to +0.033) and level in September to December. Its typical error is lower in each of September to December (-0.065 to -0.108), and was higher in April (+0.104).
+
+**Reading (not tested):** the forest may need more training trips than the linear model. The gains are small: 0.08 minutes is about 5 seconds. No model reaches 90% within the safe time.
+
+**Limit:** `linear_interaction` was chosen after seeing failures on folds that include September to December; the forest's settings were chosen on April to August.
