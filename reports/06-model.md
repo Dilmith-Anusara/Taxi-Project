@@ -196,3 +196,35 @@ Forest minus the other model (below zero means the forest is lower):
 **Reading (not tested):** the forest may need more training trips than the linear model. The gains are small: 0.08 minutes is about 5 seconds. No model reaches 90% within the safe time.
 
 **Limit:** `linear_interaction` was chosen after seeing failures on folds that include September to December; the forest's settings were chosen on April to August.
+
+## Forest: month as an input (2026-12-14)
+
+Script `src/checks_month_input.py`. April to August, 143,222 trips, 150 days. With month minus without:
+
+| Score | Difference |
+|---|---|
+| Typical error, minutes | +0.043 (-0.080 to +0.159) |
+| Pinball | -0.000 (-0.040 to +0.038) |
+| Within the safe time, points | +0.81 (+0.32 to +1.32) |
+| Average safe time, minutes | +0.78 (+0.52 to +1.08) |
+
+**Result:** not kept. Slightly more trips are within the safe time only because the safe times are longer; pinball, which weighs both, does not change.
+
+**Reading (not tested):** a test month is treated like the latest training month, so the effect follows that month: after May, June gets longer safe times; after July, August gets shorter ones.
+
+## Forest: days from the nearest holiday (2026-12-14)
+
+Script `src/checks_holiday_input.py`. June to December. Input: -3 to -1 days before a holiday, +1 to +3 after, otherwise "far". With the input minus without (above zero is worse for typical error and pinball):
+
+| Score | Near holidays (38,197 trips, 45 days) | All trips (186,114 trips, 207 days) |
+|---|---|---|
+| Typical error, minutes | +0.277 (+0.048 to +0.525) | +0.045 (-0.003 to +0.102) |
+| Pinball | +0.159 (+0.059 to +0.297) | +0.032 (+0.009 to +0.063) |
+| Within the safe time, points | -3.6 (-6.0 to -1.5) | -0.6 (-1.2 to -0.2) |
+| Average safe time, minutes | -1.25 (-2.17 to -0.41) | -0.19 (-0.40 to +0.00) |
+
+**Result:** not kept.
+
+**Reading (not tested):** the forest learns "near a holiday" from a few holidays, mostly in summer, and applies it to other holidays that behave differently. It shortened safe times near holidays, and fewer trips fitted within them.
+
+**Limit:** one year, at most seven holidays to learn from. It does not show that holidays have no effect.
