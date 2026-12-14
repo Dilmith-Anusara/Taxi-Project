@@ -104,3 +104,65 @@ Share of trips at or below the typical time, September to December (target 50%):
 3. Rare zones on their own.
 4. Whether the map distance and the days from the nearest holiday help, added one at a time.
 5. Model size and prediction speed, needed at the serving stage.
+
+## Forest: how to give it the zone (2026-12-14)
+
+Script `src/compare_zone_inputs.py`. April to August, each month trained on the earlier months from March; 143,222 test trips, 150 days. Inputs besides the zone: hour and weekend. 100 trees, all trips kept in each leaf, smallest box 30 and 100.
+
+- **C:** the zone's usual (median) time. **D:** the zone's centre point and distance to JFK. **Both:** C and D.
+- Rule, fixed beforehand: start with C; replace it only if another input is better by more than 0.01 on both typical error and pinball over the whole 95% range.
+
+Each option minus C (below zero is better):
+
+| Box | Option | Typical error, minutes | Pinball |
+|---|---|---|---|
+| 30 | D | -0.034 (-0.045 to -0.024) | -0.012 (-0.016 to -0.008) |
+| 30 | Both | -0.037 (-0.044 to -0.030) | -0.007 (-0.010 to -0.004) |
+| 100 | D | -0.027 (-0.040 to -0.014) | -0.013 (-0.019 to -0.008) |
+| 100 | Both | -0.049 (-0.056 to -0.042) | -0.010 (-0.014 to -0.007) |
+
+**Result:** C at both box sizes. D and both are slightly better, but not by the margin on pinball; a margin of 0.007 or lower would have picked D.
+
+**Blending rare zones with their borough** (k = 10, 30, 100, borough only) did not pass for any k, so k = 0.
+
+The forest with C (minus means better than the other model):
+
+| Compared with | Box | Typical error, minutes | Pinball |
+|---|---|---|---|
+| `table` | 30 | -0.313 (-0.339 to -0.288) | -0.093 (-0.108 to -0.077) |
+| `table` | 100 | -0.276 (-0.301 to -0.251) | -0.099 (-0.112 to -0.085) |
+| `linear_interaction` | 30 | +0.013 (-0.003 to +0.029) | +0.020 (+0.014 to +0.027) |
+| `linear_interaction` | 100 | +0.050 (+0.033 to +0.067) | +0.014 (+0.008 to +0.020) |
+
+**Reading:** the forest beats the table and does not beat the linear model with the weekend pattern. No model reaches 90% within the safe time (85% to 87%).
+
+**Limits:** April to August only, so not comparable with the September to December headline above; the leaf cap and box size are not yet tuned.
+
+## Forest: smallest box size (2026-12-14)
+
+Script `src/tune_box_size.py`. Zone given as its usual time (k = 0), April to August, 143,222 trips, 150 days.
+
+| Smallest box | Typical error, minutes | Pinball | Within the safe time |
+|---|---|---|---|
+| 10 | 7.734 (7.435 to 8.066) | 2.199 (2.076 to 2.341) | 84.5% |
+| 30 | 7.736 (7.437 to 8.067) | 2.168 (2.048 to 2.306) | 85.1% |
+| 50 | 7.747 (7.456 to 8.076) | 2.161 (2.044 to 2.299) | 85.3% |
+| 100 | 7.773 (7.485 to 8.104) | 2.162 (2.047 to 2.301) | 85.5% |
+
+**Result:** 30 for both numbers. No size beat it by more than 0.01. The box size changes the scores little and does not bring the safe time near 90%.
+
+## Forest: leaf cap (2026-12-14)
+
+The number of trips each tree keeps from a box. Box 30, April to August. Each row is that cap minus keeping all trips (above zero is worse).
+
+| Cap | Typical error, minutes | Pinball | Model size (August forest) |
+|---|---|---|---|
+| 10 | +0.000 (-0.002 to +0.003) | +0.003 (+0.000 to +0.005) | 28.2 MB |
+| 30 | -0.003 (-0.005 to -0.001) | +0.000 (-0.001 to +0.002) | 38.1 MB |
+| 100 | -0.001 (-0.002 to +0.000) | +0.000 (-0.000 to +0.001) | 63.6 MB |
+| 300 | -0.000 | +0.000 | 77.6 MB |
+| keep all | 0 | 0 | 81.9 MB |
+
+**Result:** 10, the smallest tested; all caps were within 0.01 of keeping all. A cap below 10 was not tested.
+
+**Forest settings for the final run:** zone as its usual time (k = 0), hour, weekend; 100 trees; smallest box 30; leaf cap 10.
