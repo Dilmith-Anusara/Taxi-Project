@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-14. Decisions and their reasons are in `project-brief.md`.
 
+**Where it stands:** the forest in use is `forest_tuned`. From September to December it beats the table baseline and, by a small margin, the linear models. From April to August it is about level with the best linear model. No model reaches the 90% target for the safe time. Boosting has not been fitted.
+
 ## What the models predict
 
 For a trip to JFK from a pickup zone at a given time:
@@ -9,7 +11,7 @@ For a trip to JFK from a pickup zone at a given time:
 - the **typical time**: the median duration;
 - the **safe time**: the 90th percentile duration.
 
-Two models are fitted, one for each number. The same two numbers come from the table baseline, so they can be compared directly.
+A linear model is fitted once for each number; a forest gives both from one model. The same two numbers come from the table baseline, so they can be compared directly.
 
 **Inputs allowed:** only what is known when the rider asks. Trip distance, fare, tip and dropoff time are not allowed. So far: pickup zone, pickup hour, day type (weekday or weekend). Holidays are left out.
 
@@ -29,13 +31,14 @@ Two models are fitted, one for each number. The same two numbers come from the t
 | `table` | Median and 90th percentile of past trips by zone, day type and time (the baseline) | `src/baseline.py` |
 | `linear` | Linear quantile regression on the logarithm of the duration | `src/model_linear.py` |
 | `linear_interaction` | `linear` plus a separate hour pattern for weekends | `src/linear_interactions.py` |
-| `forest` | Quantile regression forest on the zone's usual time, hour and weekend (settings below) | `src/model_forest.py` |
+| `forest` | Quantile regression forest on the zone's usual time, hour and weekend, settings chosen one at a time | `src/model_forest.py` |
+| `forest_tuned` | The same inputs, settings from an Optuna search. **The forest in use** | `src/model_forest.py`, `src/optuna_forest.py` |
 
-Tool: statsmodels `QuantReg`. Runs are recorded in MLflow; predictions and scores are saved in `data/processed/` (`model_linear_*` and `model_linear_interaction_*`).
+Tools: statsmodels `QuantReg` for the linear models, `quantile-forest` for the forests, Optuna for the search. Runs are recorded in MLflow; predictions and scores are saved in `data/processed/`.
 
 **Why the logarithm.** Fitted on minutes, the first fold (April) gave 133 typical times of zero or less, mostly for zones next to JFK. On the logarithm an hour changes a trip by a percentage, and predictions stay above zero.
 
-## Results: September to December 2025 (106,590 trips, 117 days)
+## Linear models: September to December 2025 (106,590 trips, 117 days)
 
 | Score | `table` | `linear` | `linear_interaction` |
 |---|---|---|---|
@@ -53,7 +56,7 @@ Differences with 95% ranges (negative means the first-named model is lower):
 | Average safe time | -0.80 (-0.90 to -0.69) | -1.26 (-1.31 to -1.22) | -0.46 (-0.58 to -0.36) |
 | Pinball | +0.01 (-0.01 to +0.03) | -0.06 (-0.07 to -0.04) | -0.07 (-0.09 to -0.04) |
 
-## What the results show
+## What the linear results show
 
 **Observed**
 
@@ -67,7 +70,7 @@ Differences with 95% ranges (negative means the first-named model is lower):
 - The gain shrinks as the table gets more trips in each cell.
 - The shortfall from 90% looks like change from month to month; a table or model fitted on earlier months cannot see it.
 
-## Assumption check
+## Assumption check: linear models
 
 Share of trips at or below the typical time, September to December (target 50%):
 
@@ -79,32 +82,19 @@ Share of trips at or below the typical time, September to December (target 50%):
 
 `linear` assumed one hour pattern for weekdays and weekends. That did not hold. By borough and zone it tracked the table. With the weekend pattern added, all 12 time blocks are within 3.2 points of the table.
 
-## Limits
+## Limits of the linear results
 
-- One year of data; the month is not tried as an input in the 2025 folds.
+- One year of data; the month is not an input to the linear models.
 - `linear_interaction` was chosen after seeing where `linear` failed on the same folds. The 2026 test is not affected by that.
 - Many comparisons were made (11 scopes, 4 scores), so a few ranges exclude zero by chance.
 - Weather is not used, and no test was run on whether it matters.
 - Zones seen only a few times get answers resting on very few trips.
 
-## Next: bagging
+## Quantile regression forest: the method
 
-**Model (confirmed 2026-12-10).** A quantile regression forest: it keeps the trip times in each leaf, so one forest gives both the median and the 90th percentile. An ordinary random forest predicts only the average.
+Confirmed 2026-12-10. A forest is many decision trees, each grown on a random sample of the training trips. This kind keeps trip times in each final box (leaf), so one forest gives both the median and the 90th percentile. An ordinary random forest predicts only the average.
 
-**To decide before fitting**
-
-1. How the zone is given to the trees.
-2. The smallest leaf size (the table needs 100 trips for a 90th percentile).
-3. Where settings are chosen. Proposal: on the April to August folds, keeping September to December for the report.
-4. A trial for run time and memory. **Done 2026-12-13** (notebook run, exploratory; trained March to July, 146,756 trips, predicted August, 25,406 trips; inputs zone usual time, hour, weekend; smallest box 30, all trips kept): 100 trees took 15.3 s to fit and 2.7 s to predict, and the model is 81.9 MB (10 trees: 1.1 s, 0.4 to 0.5 s, 10.3 MB). About 110 forests (two box sizes, five values of k) would take roughly 33 minutes, without scoring.
-
-**To check after fitting**
-
-1. The four scores with ranges against `table` and `linear_interaction` on the same trips.
-2. Shares by time block, borough and zone.
-3. Rare zones on their own.
-4. Whether the map distance and the days from the nearest holiday help, added one at a time.
-5. Model size and prediction speed, needed at the serving stage.
+**Run time and size** (exploratory notebook run, 2026-12-13: trained March to July, 146,756 trips; predicted August, 25,406 trips; 100 trees, all trips kept): 15.3 s to fit, 2.7 s to predict, 81.9 MB.
 
 ## Forest: how to give it the zone (2026-12-14)
 
@@ -137,7 +127,7 @@ The forest with C (minus means better than the other model):
 
 **Reading:** the forest beats the table and does not beat the linear model with the weekend pattern. No model reaches 90% within the safe time (85% to 87%).
 
-**Limits:** April to August only, so not comparable with the September to December headline above; the leaf cap and box size are not yet tuned.
+**Limits:** April to August only, so not comparable with the September to December headline above; the leaf cap and box size were not yet tuned at this point.
 
 ## Forest: smallest box size (2026-12-14)
 
@@ -166,9 +156,9 @@ The number of trips each tree keeps from a box. Box 30, April to August. Each ro
 
 **Result:** 10, the smallest tested; all caps were within 0.01 of keeping all. A cap below 10 was not tested.
 
-**Forest settings for the final run:** zone as its usual time (k = 0), hour, weekend; 100 trees; smallest box 30; leaf cap 10.
+**Settings of `forest`, the first forest:** zone as its usual time (k = 0), hour, weekend; 100 trees; smallest box 30; leaf cap 10.
 
-## Forest: results, September to December 2025 (2026-12-14)
+## First forest (`forest`): September to December 2025 (2026-12-14)
 
 106,590 trips, 117 days, the same trips for all three. No forest setting was chosen on these months.
 
@@ -228,3 +218,96 @@ Script `src/checks_holiday_input.py`. June to December. Input: -3 to -1 days bef
 **Reading (not tested):** the forest learns "near a holiday" from a few holidays, mostly in summer, and applies it to other holidays that behave differently. It shortened safe times near holidays, and fewer trips fitted within them.
 
 **Limit:** one year, at most seven holidays to learn from. It does not show that holidays have no effect.
+
+## Forest: Optuna search over the settings (2026-12-14)
+
+Script `src/optuna_forest.py`. April to August, each month trained on the earlier months from March; 143,222 test trips, 150 days. 100 tries over six settings: smallest box (5 to 200), inputs per question (1 to 3), depth (4 to 20 or no limit), leaf cap (5 to 300), trees (50 to 300), target in minutes or as a logarithm.
+
+**Pass test:** pinball better than `forest` by more than 0.01 and typical error not worse by more than 0.01, both over the whole 95% range. The smallest model that passes wins.
+
+**Changed after seeing the results:** the test was first applied only to the tries that no other try beat on both scores. That gave try 78 (44.0 MB). It was widened to all tries, because the narrower list drops smaller forests that are beaten by very little. 54 of 100 passed; the smallest is try 30.
+
+| | `forest` | try 30 (`forest_tuned`) |
+|---|---|---|
+| Smallest box | 30 | 33 |
+| Inputs per question | 3 | 2 |
+| Depth | no limit | 12 |
+| Leaf cap | 10 | 8 |
+| Trees | 100 | 130 |
+| Target | minutes | logarithm |
+| Model size (August forest) | 28.2 MB | 21.0 MB |
+
+Each try minus `forest`, April to August (below zero is better):
+
+| Try | Typical error, minutes | Pinball | Model size |
+|---|---|---|---|
+| 30 | -0.012 (-0.021 to -0.004) | -0.017 (-0.022 to -0.011) | 21.0 MB |
+| 78 | -0.031 (-0.048 to -0.016) | -0.036 (-0.048 to -0.025) | 44.0 MB |
+
+**Observed:** forests of depth 7 or less were clearly worse. The lowest pinball scores mostly used 1 input per question and depth 9 to 11.
+
+**Limits**
+
+- The winner was picked from 100 tries on these months, so its gain here is likely flattering.
+- Try 30 only just passes: the top of its pinball range is -0.011. With a margin of 0.015 it would fail.
+- The later tries mostly used 1 input per question, so 2 and 3 were explored less.
+
+## Tuned forest: September to December 2025 (2026-12-14)
+
+Scripts `src/checks_optuna_winner.py` and `src/model_forest.py`. 106,590 trips, 117 days. The search did not use these months.
+
+**Safety net, set before looking:** keep `forest` if try 30 is worse than it by more than 0.01 on typical error or pinball, over the whole 95% range.
+
+| Score | `table` | `linear_interaction` | `forest` | `forest_tuned` |
+|---|---|---|---|---|
+| Typical error, minutes | 8.418 | 8.352 | 8.272 | 8.281 |
+| Within the safe time (target 90%) | 86.3% | 85.3% | 85.1% | 85.5% |
+| Average safe time, minutes | 64.9 | 63.6 | 63.5 | 63.7 |
+| Pinball | 2.350 | 2.295 | 2.293 | 2.274 |
+
+`forest_tuned` minus the other model (below zero means `forest_tuned` is lower):
+
+| Score | minus `table` | minus `linear_interaction` | minus `forest` |
+|---|---|---|---|
+| Typical error | -0.138 (-0.153 to -0.121) | -0.072 (-0.090 to -0.053) | +0.009 (-0.001 to +0.018) |
+| Within the safe time, points | -0.78 (-0.99 to -0.59) | +0.27 (+0.15 to +0.40) | +0.42 (+0.31 to +0.53) |
+| Average safe time | -1.23 (-1.27 to -1.19) | +0.03 (+0.00 to +0.06) | +0.13 (+0.11 to +0.15) |
+| Pinball | -0.076 (-0.090 to -0.062) | -0.021 (-0.028 to -0.014) | -0.019 (-0.026 to -0.012) |
+
+**Result:** `forest_tuned` passes the safety net and replaces `forest`.
+
+**Observed**
+
+- The pinball gain over `forest` held. The typical-error gain did not.
+- Try 78, only reported: against `forest`, typical error +0.047 (+0.028 to +0.067), pinball -0.028 (-0.041 to -0.016).
+
+**Observed by month** (all ten test months)
+
+- Against `table`, typical error and pinball are lower in every month.
+- Against `forest`, pinball is lower in every month (the range excludes zero in seven), and more trips are within the safe time in every month. Typical error is mixed: clearly lower in April and July, clearly higher in May and September.
+- Within the safe time ranges from 76.4% (May) to 90.9% (July).
+
+## Tuned forest against the linear model
+
+| Months | Trips | Typical error, minutes | Pinball |
+|---|---|---|---|
+| April to August | 143,222 | +0.001 (-0.013 to +0.015) | +0.006 (-0.001 to +0.012) |
+| September to December | 106,590 | -0.072 (-0.090 to -0.053) | -0.021 (-0.028 to -0.014) |
+
+By month, pinball is clearly lower in February, September, November and December, clearly higher in August, and not clearly different in the other five.
+
+**Result:** the tuned forest beats the linear model by a small margin from September to December, and is about level with it from April to August.
+
+**Reading (not tested):** the gains are small: 0.072 minutes is about 4 seconds. No model reaches 90% within the safe time at the headline.
+
+**Limits**
+
+- September to December had already been used to report `forest`, and served as the safety net here. 2026 is the only untouched test.
+- With ten months and several scores, a few ranges exclude zero by chance.
+
+## Still to check
+
+- `forest_tuned` by time of day, borough and zone, and on rarely seen zones.
+- Its prediction speed, needed at the serving stage.
+- Boosting, and then which model to carry forward.
+- The safe time falling short of 90% (open decision 15 in `project-brief.md`).

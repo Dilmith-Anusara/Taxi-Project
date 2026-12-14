@@ -225,6 +225,15 @@ for score in SCORES:
 print()
 show(headline)
 
+# April to August together: the months the settings were chosen on, reported for comparison
+choosing = compare([4, 5, 6, 7, 8])
+choosing['scope'] = 'choosing months Apr-Aug'
+all_results.append(choosing)
+
+print()
+print("CHOOSING MONTHS, April to August | trips", choosing['trips'].iloc[0], "| days", choosing['days'].iloc[0])
+show(choosing)
+
 
 # ---- 5. save the answers and the scores ----
 
