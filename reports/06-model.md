@@ -1,8 +1,8 @@
 # Stage 6: model (in progress)
 
-Last updated: 2026-12-14. Decisions and their reasons are in `project-brief.md`.
+Last updated: 2026-12-15. Decisions and their reasons are in `project-brief.md`.
 
-**Where it stands:** the forest in use is `forest_tuned`. From September to December it beats the table baseline and, by a small margin, the linear models. From April to August it is about level with the best linear model. No model reaches the 90% target for the safe time. Boosting has not been fitted.
+**Where it stands:** the forest in use is `forest_tuned`. From September to December it beats the table baseline and, by a small margin, the linear models. From April to August it is about level with the best linear model. No model reaches the 90% target for the safe time. The forest is weakest in 12 zones and in rarely seen zones, which it cannot tell from zones with a similar usual time. One trip takes about 7 ms. Boosting has not been fitted.
 
 ## What the models predict
 
@@ -305,9 +305,77 @@ By month, pinball is clearly lower in February, September, November and December
 - September to December had already been used to report `forest`, and served as the safety net here. 2026 is the only untouched test.
 - With ten months and several scores, a few ranges exclude zero by chance.
 
+## Checks on the tuned forest by group (2026-12-15)
+
+Script `src/checks_forest_groups.py`, on the saved predictions (no new fitting). April to August and September to December are checked separately.
+
+**Weak spot, set before looking:** worse than `table` or `linear_interaction` by more than 0.01 on typical error or pinball, over the whole 95% range, in both periods.
+
+**Time of day** (the baseline's 12 blocks)
+
+- One weak spot: weekend 10-11, where pinball is worse than the linear model's by +0.087 (+0.050 to +0.125) and +0.038 (+0.013 to +0.066).
+- Against the table, typical error is lower in every block in both periods, and pinball is never clearly worse.
+- Weekday 07-11, 14-17 and 18-19 are clearly short of 90% within the safe time in both periods; the linear model is similar.
+- The worst block changes between periods: weekend 10-11 has 79.1% within the safe time in April to August and 91.9% in September to December.
+
+**Borough** (Manhattan, Queens, Brooklyn; the others have under 100 test trips)
+
+No weak spot by the rule. The rule looks only at typical error and pinball, so it did not catch this:
+
+| Brooklyn, `forest_tuned` | April to August (4,460 trips) | September to December (3,806 trips) |
+|---|---|---|
+| At or below the typical time (target 50%) | 38.7% | 39.7% |
+| Minus `table`, points | -14.2 (-16.0 to -12.5) | -8.1 (-9.7 to -6.7) |
+| Within the safe time (target 90%) | 84.9% | 85.3% |
+| Minus `table`, points | -6.8 (-7.9 to -5.9) | -4.3 (-5.3 to -3.5) |
+
+**Limit: the forest's times for Brooklyn are too short.** About 3% of test trips. Its typical times are 4.1 (April to August) and 2.4 (September to December) minutes shorter than the table's for the same trips; for Manhattan the two almost match.
+
+**Reading (not proven):** the forest sees a zone only through its usual time, so Brooklyn zones share boxes with other zones of similar usual time (about 43% of those training trips are from Manhattan, 13% to 17% from Brooklyn) and take their time-of-day pattern. Telling the forest where the zone is would test this. Not done.
+
+**Rarely seen zones** (under 30 training trips). Added to the rule beforehand: a safe-time flag, set when the forest's share within the safe time is more than 5 points below the table's, over the whole range, in both periods.
+
+| | April to August | September to December |
+|---|---|---|
+| Test trips from rare zones | 2,089 | 433 |
+| Within the safe time, `table` / `linear_interaction` / `forest_tuned` | 91.9% / 80.5% / 83.6% | 86.8% / 81.3% / 75.5% |
+| `forest_tuned` minus `table`, points | -8.3 (-9.9 to -6.8) | -11.3 (-14.8 to -8.3) |
+
+Flagged. Pinball for rare zones was also worse than the table's from September to December (+0.645, +0.276 to +1.010) but better from April to August, so it is not a weak spot by the error rule.
+
+**Zone by zone.** 88 zones have at least 100 test trips in each period and are shown alone (97.5% of test trips); the rest are grouped. Across those zones the middle zone has 85.4% (April to August) and 85.9% (September to December) of trips within the safe time; the lowest has 75.7% and 78.2%.
+
+**12 zones are flagged in both periods** (about 5% of test trips):
+
+| Flag | Zones |
+|---|---|
+| Share within the safe time 10 to 17 points below the table's | Central Harlem, Central Harlem North, Alphabet City, Crown Heights North, East New York |
+| Typical error or pinball worse than `linear_interaction` by more than 0.01 | Central Harlem, Alphabet City, West Village, Clinton West, Greenwich Village North and South, Morningside Heights, Woodside |
+| Typical error worse than `table` | East Village, West Village |
+
+The largest typical-error gaps are 1.0 minute (Central Harlem, April to August) and 1.8 minutes (Woodside, April to August).
+
+**Reading (not proven):** the flagged zones are the ones where the forest does worse than models that are told the zone. The Brooklyn finding is therefore not Brooklyn-only. Manhattan as a whole looked fine because weak zones were offset by zones where the forest does as well or better. A boosting model should be given the zone itself.
+
+**Limit:** zones were flagged only where they failed in both periods; with 88 zones a few extra flags by chance are still possible.
+
+## Prediction speed (2026-12-15)
+
+Script `src/checks_prediction_speed.py`. Forests fitted on March to November (251,649 trips); 500 single-trip calls for December trips. This computer, nothing else timed.
+
+| | `forest` | `forest_tuned` |
+|---|---|---|
+| One trip, middle time (95% range) | 5.6 ms (5.58 to 5.62) | 6.8 ms (6.83 to 6.86) |
+| One trip, 95th percentile | 6.8 ms | 7.4 ms |
+| Same trips in one batch, per trip | 0.024 ms | 0.038 ms |
+| Model size | 38.5 MB | 28.0 MB |
+| Time to load | 0.019 s | 0.016 s |
+
+**Observed:** a single call costs about 180 times more per trip than a batch, so batch timing would understate it.
+
+**Reading (not tested):** about 150 answers a second from one process. The figures cover only the model call: looking up the zone's usual time, a web server and the network add to it.
+
 ## Still to check
 
-- `forest_tuned` by time of day, borough and zone, and on rarely seen zones.
-- Its prediction speed, needed at the serving stage.
-- Boosting, and then which model to carry forward.
+- Boosting, given the zone itself as an input, and then which model to carry forward.
 - The safe time falling short of 90% (open decision 15 in `project-brief.md`).
