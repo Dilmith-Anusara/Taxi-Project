@@ -1,8 +1,8 @@
 # Stage 6: model (in progress)
 
-Last updated: 2026-12-15. Decisions and their reasons are in `project-brief.md`.
+Last updated: 2026-12-16. Decisions and their reasons are in `project-brief.md`.
 
-**Where it stands:** the forest in use is `forest_tuned`. From September to December it beats the table baseline and, by a small margin, the linear models. From April to August it is about level with the best linear model. No model reaches the 90% target for the safe time. The forest is weakest in 12 zones and in rarely seen zones, which it cannot tell from zones with a similar usual time. One trip takes about 7 ms. Boosting has not been fitted.
+**Where it stands:** the model in use is CatBoost try 4 with the borough as an extra input (`catboost_try_4_borough`). From September to December 2025 it beats the table baseline and the linear model, and it is slightly worse than the tuned forest (try 4 without the borough: typical error +0.020, pinball +0.008, both ranges above zero; the borough changes the overall scores by 0.001 or less). It was chosen by rules set before the runs. The reason recorded for keeping it over the forest: it is smaller (0.5 MB against 21 to 28 MB) and only slightly worse. No model reaches the 90% target for the safe time (85.2% in September to December). The weak groups remain: Brooklyn and rarely seen zones, and Manhattan weekdays by day in September to December. The 2026 final test has not been run.
 
 ## What the models predict
 
@@ -32,9 +32,11 @@ A linear model is fitted once for each number; a forest gives both from one mode
 | `linear` | Linear quantile regression on the logarithm of the duration | `src/model_linear.py` |
 | `linear_interaction` | `linear` plus a separate hour pattern for weekends | `src/linear_interactions.py` |
 | `forest` | Quantile regression forest on the zone's usual time, hour and weekend, settings chosen one at a time | `src/model_forest.py` |
-| `forest_tuned` | The same inputs, settings from an Optuna search. **The forest in use** | `src/model_forest.py`, `src/optuna_forest.py` |
+| `forest_tuned` | The same inputs, settings from an Optuna search. The best forest; replaced by the CatBoost model below | `src/model_forest.py`, `src/optuna_forest.py` |
+| `catboost_try_4` | CatBoost, one model for both numbers, inputs zone (as a category), the zone's usual time, hour, weekend; settings from an Optuna search (try 4) | `src/optuna_catboost.py`, `src/checks_optuna_catboost_winner.py` |
+| `catboost_try_4_borough` | `catboost_try_4` plus the borough as a category. **The model in use** | `src/checks_catboost_borough.py` |
 
-Tools: statsmodels `QuantReg` for the linear models, `quantile-forest` for the forests, Optuna for the search. Runs are recorded in MLflow; predictions and scores are saved in `data/processed/`.
+Tools: statsmodels `QuantReg` for the linear models, `quantile-forest` for the forests, CatBoost for the boosted model, Optuna for the searches. Runs are recorded in MLflow; predictions and scores are saved in `data/processed/`.
 
 **Why the logarithm.** Fitted on minutes, the first fold (April) gave 133 typical times of zero or less, mostly for zones next to JFK. On the logarithm an hour changes a trip by a percentage, and predictions stay above zero.
 
@@ -375,7 +377,196 @@ Script `src/checks_prediction_speed.py`. Forests fitted on March to November (25
 
 **Reading (not tested):** about 150 answers a second from one process. The figures cover only the model call: looking up the zone's usual time, a web server and the network add to it.
 
-## Still to check
+## Another bagging method: Extra Trees (2026-12-15)
 
-- Boosting, given the zone itself as an input, and then which model to carry forward.
-- The safe time falling short of 90% (open decision 15 in `project-brief.md`).
+Script `src/checks_extra_trees.py`. One fit with the tuned forest's settings, April to August, 143,222 trips, 150 days. Extra Trees chooses each split threshold at random, and each tree sees all the training trips.
+
+**Bar, set before looking:** pinball lower than the tuned forest's by more than 0.01 and typical error not higher by more than 0.01, over the whole 95% range.
+
+| Score | `forest_tuned` | Extra Trees | Difference |
+|---|---|---|---|
+| Typical error, minutes | 7.724 | 7.994 | +0.270 (+0.197 to +0.338) |
+| Pinball | 2.154 | 2.265 | +0.112 (+0.076 to +0.147) |
+| Within the safe time | 85.6% | 89.7% | +4.1 (+3.7 to +4.5) |
+| Average safe time, minutes | 61.8 | 65.5 | +3.7 (+3.5 to +4.0) |
+| Model size (August forest) | 21.0 MB | 9.2 MB | |
+
+**Result:** does not clear the bar; it is clearly worse on both errors.
+
+**Reading (not tested):** the share within the safe time is higher only because the safe times are longer, which pinball penalises.
+
+**Limit:** the settings were tuned for the random forest, not for Extra Trees, so this does not show that Extra Trees cannot do better. Other bagging variants were not tried.
+
+## Boosting: CatBoost first look (2026-12-15)
+
+Scripts `src/checks_catboost_first_look.py` and `src/checks_catboost_separate.py`. April to August only, 143,222 trips, 150 days. Inputs: the zone as a category, the pickup hour, weekend. CatBoost's usual starting values (learning rate 0.1, depth 6), not searched. Scored after 100, 200, 400 and 800 trees from one fit. A safe time below the typical time is raised to it (30 of 143,222 trips at 800 trees).
+
+| Trees | One model for both: typical error / pinball | One model each: typical error / pinball |
+|---|---|---|
+| 100 | 7.939 / 2.178 | 7.938 / 2.179 |
+| 200 | 7.891 / 2.169 | 7.882 / 2.169 |
+| 400 | 7.856 / 2.165 | 7.850 / 2.167 |
+| 800 | 7.840 / 2.167 | 7.833 / 2.166 |
+
+For reference: `forest_tuned` 7.724 / 2.154, `linear_interaction` 7.723 / 2.148, `table` 8.049 / 2.261.
+
+CatBoost with one model for both, minus the other model (below zero = CatBoost is lower):
+
+| | Typical error | Pinball |
+|---|---|---|
+| minus `forest_tuned`, 400 trees | +0.132 (+0.120 to +0.145) | +0.011 (+0.005 to +0.018) |
+| minus `forest_tuned`, 800 trees | +0.116 (+0.104 to +0.128) | +0.014 (+0.007 to +0.020) |
+| minus `linear_interaction`, 800 trees | +0.117 (+0.103 to +0.131) | +0.020 (+0.014 to +0.026) |
+| minus `table`, 800 trees | -0.209 (-0.239 to -0.180) | -0.093 (-0.108 to -0.079) |
+
+**Observed**
+
+- Typical error keeps improving up to 800 trees. Pinball levels off around 400.
+- The share within the safe time falls from 85.7% to 85.2% as trees are added.
+- **One model for each quantile** (typical error, separate minus one model): -0.001 at 100 trees, -0.009 (-0.012 to -0.006) at 200, -0.005 at 400, -0.007 (-0.010 to -0.004) at 800. The bar was a drop of more than 0.01 over the whole range; no tree count reaches it. Pinball differs by at most 0.002.
+- Separate models are still worse than `forest_tuned` at 800 trees: typical error +0.109 (+0.097 to +0.121), pinball +0.012 (+0.006 to +0.018).
+
+**Result:** this CatBoost is better than the table and worse than the tuned forest and the linear model. Splitting the two quantiles into separate models does not close the gap.
+
+**Reading (not tested):** the forest's settings came from a 100-try search and CatBoost has had none. The search below tests this.
+
+### CatBoost and the weak zones
+
+Script `src/checks_catboost_groups.py`, on saved answers, April to August only (CatBoost was not run on September to December). Version: one model per quantile, 800 trees, chosen before looking. The forest's flag rules, applied over this one period to both models. Question set beforehand: of the zones flagged for the tuned forest, how many are no longer flagged for CatBoost, and which zones are newly flagged?
+
+| Group (April to August) | Within the safe time: `table` / `forest_tuned` / CatBoost | At or below the typical time: `table` / `forest_tuned` / CatBoost |
+|---|---|---|
+| Brooklyn (4,460 trips) | 91.7 / 84.9 / 83.1 | 52.9 / 38.7 / 41.1 |
+| Rare zones (2,089 trips) | 91.9 / 83.6 / 86.4 | 58.4 / 41.7 / 50.8 |
+| Manhattan, Queens | CatBoost within 0.3 points of the forest | |
+
+CatBoost minus `forest_tuned`: Brooklyn within the safe time -1.8 points (-2.6 to -1.0); rare zones within the safe time +2.8 (+1.4 to +4.2) and typical share +9.1 (+6.7 to +11.2).
+
+**Observed**
+
+- Of the 12 zones flagged for the forest in both periods, 4 are no longer flagged for CatBoost and 8 still are. CatBoost's typical error is lower in 9 of the 12; two Brooklyn zones, Crown Heights North and East New York, are worse.
+- In April to August alone, 42 zones are flagged for the forest and 39 for CatBoost: 15 are no longer flagged and 12 are newly flagged (mostly Queens and Brooklyn zones).
+
+**Result:** the zone as a category helps rarely seen zones and some Manhattan zones. It does not fix Brooklyn, and it flags new zones.
+
+**Reading (not tested):** category handling pulls small zones toward the average, which helps the rarest zones and may hurt mid-sized zones whose true times are far from average.
+
+**Limits:** one period only, so these flags are weaker evidence than the forest's two-period flags; no errors were computed for the rare-zone group in this check.
+
+## CatBoost: Optuna search (2026-12-15 and 2026-12-16)
+
+Script `src/optuna_catboost.py`. April to August only (143,222 trips, 150 days); September to December was not used. 100 tries. Searched: inputs (the zone alone, or the zone with its usual time), depth 4 to 8, learning rate 0.03 to 0.3, trees 200 to 1,000, regularisation 1 to 30, target in minutes or as a logarithm. One model gives both numbers. The first try is the first look's settings.
+
+Rule, set before the search: a try beats the tuned forest only if its pinball is lower by more than 0.01 and its typical error is not higher by more than 0.01, both over the whole 95% range; the smallest model among those wins; none passing means the forest stays. The winner then gets the September to December safety net. The search was stopped and restarted several times; two stopped tries are not counted, so the numbering reaches 102.
+
+| | Typical error | Pinball | Size |
+|---|---|---|---|
+| `forest_tuned` (to beat) | 7.724 | 2.154 | |
+| try 1 (the first look's settings) | 7.840 | 2.167 | 2.4 MB |
+| **try 4** (the winner) | 7.678 | 2.137 | 0.5 MB |
+| try 94 (lowest pinball) | 7.662 | 2.135 | 0.9 MB |
+
+Try 4 minus `forest_tuned`: typical error -0.046 (upper end of the range -0.033), pinball -0.016 (upper end -0.010). Try 94: -0.062 (upper end -0.050) and -0.019 (upper end -0.013). Try 4 settings: zone and usual time as inputs, depth 4, learning rate 0.047, 850 trees, regularisation 26.9, logarithm target.
+
+**Observed**
+
+- 45 of 100 tries pass the rule.
+- 16 tries used the zone alone: typical error 7.834 to 7.886, pinball 2.160 to 2.188; none passes. The other 84 used the usual time too: typical error 7.656 to 7.770, pinball 2.135 to 2.161.
+- Scores levelled off from about try 20; most later tries are close to try 94's.
+- Try 4 wins as the smallest model that passes, and it passes the pinball bar only just (upper end -0.010 against a bar of -0.010). The eight tries with the lowest pinball clear it by 0.002 to 0.003 more.
+- Many good tries use a regularisation near the upper limit of the search (30). Pinball is flat across about 7 to 29.
+
+**Reading (not tested):** the zone's usual time is the strongest input again; the zone as a category alone did not close the gap. The winner is the best of 100 on the months it was scored on, so its April to August scores are somewhat optimistic.
+
+## CatBoost try 4: September to December 2025 and the safety net (2026-12-16)
+
+Script `src/checks_optuna_catboost_winner.py`. 106,590 trips, 117 days. The same folds as the other models. Safety net, set before looking: try 4 is dropped only if it is worse than the tuned forest by more than 0.01 on typical error or pinball, over the whole 95% range. Try 94 was run alongside for information only; the decision of 2026-12-16 is that it is not used to choose.
+
+| Model | Typical error | Pinball | Within the safe time (%) | Average safe time (min) |
+|---|---|---|---|---|
+| `table` | 8.418 | 2.350 | 86.3 | 64.9 |
+| `linear_interaction` | 8.352 | 2.295 | 85.3 | 63.6 |
+| `forest_tuned` | 8.281 | 2.274 | 85.5 | 63.7 |
+| try 4 | 8.301 | 2.282 | 85.2 | 63.5 |
+| try 94 | 8.276 | 2.276 | 85.2 | 63.5 |
+
+| Difference (95% range) | Typical error | Pinball |
+|---|---|---|
+| try 4 minus `forest_tuned` | +0.020 (+0.007 to +0.031) | +0.008 (+0.002 to +0.014) |
+| try 4 minus `table` | -0.118 (-0.135 to -0.100) | -0.068 (-0.082 to -0.052) |
+| try 4 minus `linear_interaction` | -0.052 (-0.065 to -0.039) | -0.012 (-0.018 to -0.007) |
+| try 94 minus `forest_tuned` | -0.005 (-0.016 to +0.005) | +0.002 (-0.003 to +0.007) |
+
+Try 4 minus `forest_tuned`, share within the safe time: -0.28 points (-0.40 to -0.16). No safe time had to be raised to the typical time. The December models are 0.52 MB (try 4) and 1.05 MB (try 94).
+
+**Observed**
+
+- The April to August gain did not hold: try 4 is slightly worse than the tuned forest on both scores in September to December, and both ranges are above zero.
+- Try 4 is still better than the table and than the linear model.
+- Try 94 is level with the tuned forest.
+
+**Result:** the safety net passes, because the low ends of the ranges (0.007 and 0.002) are below the margin of 0.01. By the rule as written, try 4 replaces the tuned forest. The net only guards against clearly worse; it does not test for better.
+
+**Reading (not tested):** part of try 4's April to August gain was selection luck.
+
+## Checks on try 4 by group (2026-12-16)
+
+Scripts `src/checks_catboost_try4_apr_aug.py` (fits try 4 again on April to August; its scores match the search's to six decimals) and `src/checks_catboost_try4_groups.py`. The same groups and rules as for the tuned forest, in both periods. Where the table, linear and tuned forest numbers appear they match the earlier forest check exactly. April to August were the search months, so try 4 looks better there than it should. About 90 groups are tested, so some flags can arise by chance; a flag needs both periods.
+
+**Observed**
+
+- By the error rule (worse than the table or linear model by more than 0.01 over the whole range, in both periods): none in time of day, borough or the rare-zone group. Two zones: Upper West Side North (pinball worse than linear, +0.043 and +0.035) and Flushing Meadows-Corona Park (typical error worse than linear, +0.482 and +0.194).
+- By the safe-time flag (share within the safe time more than 5 points below the table's, in both periods): six zones (Crown Heights North, East New York, Central Harlem, East Harlem North, Stuy Town/Peter Cooper Village, Briarwood/Jamaica Hills), 8 to 17 points below, and the rare-zone group (10.6 and 9.9 points). The tuned forest had 12 flagged zones; which of the two sets overlap was not compared.
+- Weekend 10 to 11, the tuned forest's weak spot: try 4 minus `forest_tuned`, pinball -0.066 (-0.105 to -0.027) in April to August and -0.045 (-0.063 to -0.025) in September to December.
+- In time of day, borough and the rare-zone group, no group is worse than the tuned forest over the whole range in both periods. This was not computed zone by zone.
+
+| | Within the safe time (%): `table` / `forest_tuned` / try 4 | At or below the typical time (%): `table` / `forest_tuned` / try 4 |
+|---|---|---|
+| Brooklyn, April to August (4,460 trips) | 91.7 / 84.9 / 85.2 | 52.9 / 38.7 / 42.8 |
+| Brooklyn, September to December (3,806) | 89.6 / 85.3 / 85.3 | 47.8 / 39.7 / 41.9 |
+| Rare zones, April to August (2,089) | 91.9 / 83.6 / 81.3 | 58.4 / 41.7 / 43.5 |
+| Rare zones, September to December (433) | 86.8 / 75.5 / 76.9 | 51.0 / 42.3 / 43.0 |
+
+In Brooklyn, try 4's typical times are higher than the forest's by 0.94 minutes (0.84 to 1.04) in April to August and 0.51 (0.44 to 0.58) in September to December. Try 4 minus the forest in Brooklyn, pinball: -0.070 (-0.097 to -0.047) and -0.023 (-0.052 to +0.008).
+
+In September to December, try 4 is worse than the tuned forest in weekday 07 to 11 (typical error +0.113, +0.087 to +0.139; pinball +0.044, +0.030 to +0.059) and in Manhattan overall (typical error +0.022, pinball +0.013). Weekday 07 to 11 holds 15.5% of the trips, so it accounts for about 0.018 of the overall +0.020 typical-error gap. In that block every model has only 35 to 36% of trips at or below its typical time (target 50%).
+
+**Reading (not tested):** the weak groups are mostly the same as the forest's. The search scored only the overall errors, so it could not see group trade-offs: the first CatBoost look (zone alone) reached 86.4% within the safe time on rare zones in April to August, and try 4 reaches 81.3%. The weekday daytime loss in September to December looks like drift away from the training months that all models share.
+
+## Borough as an input (2026-12-16)
+
+Script `src/checks_catboost_borough.py`. One fit, not a search: try 4's settings plus the borough as a category, for every test month of both periods. Bar, set before running; it passes only if, in both periods, (1) Brooklyn's share within the safe time is higher than try 4's over the whole 95% range, and (2) overall typical error and pinball are not higher than try 4's by more than 0.01 over the whole range. Rare zones are reported but are not part of the bar. Groups under 100 test trips are left out.
+
+Borough version minus try 4 (95% range):
+
+| | April to August | September to December |
+|---|---|---|
+| Brooklyn, within the safe time (points) | +2.42 (+1.71 to +3.23) | +0.71 (+0.28 to +1.20) |
+| Brooklyn, pinball | -0.056 (-0.080 to -0.035) | -0.016 (-0.042 to +0.007) |
+| Brooklyn, average safe time (minutes) | 47.9 to 48.5 | 50.0 to 50.2 |
+| Queens, within the safe time (points) | -0.43 (-0.62 to -0.27) | -0.42 (-0.57 to -0.26) |
+| Queens, pinball | +0.007 (+0.001 to +0.014) | +0.008 (+0.003 to +0.014) |
+| Rare zones, within the safe time (points) | +1.25 (+0.32 to +2.16) | +0.69 (-1.16 to +2.42) |
+| Rare zones, pinball | -0.068 (-0.101 to -0.038) | -0.148 (-0.289 to -0.022) |
+| Overall typical error | -0.005 (-0.008 to -0.001) | 0.000 (-0.003 to +0.003) |
+| Overall pinball | -0.002 (-0.003 to 0.000) | -0.001 (-0.002 to +0.001) |
+
+Manhattan and the other zones are unchanged. Brooklyn's share within the safe time is 87.6% (April to August) and 86.0% (September to December) with the borough, against a target of 90%.
+
+**Result:** the bar is met in both periods. By the rule set beforehand, the borough version replaces try 4.
+
+**Limits:** the gain in Brooklyn is small in September to December. Queens pays a small price that the bar did not cover. The overall September to December gap to the tuned forest is not touched.
+
+## The model in use
+
+`catboost_try_4_borough`: one CatBoost model for both numbers (MultiQuantile, 50% and 90%), target as the logarithm of the duration. Inputs: the pickup zone and its borough (categories), the zone's usual time (median of its training trips), the pickup hour, weekend. Depth 4, learning rate 0.0473, 850 trees, regularisation 26.9. A safe time below the typical time is raised to the typical time. September to December 2025: typical error 8.301, pinball 2.282, 85.2% within the safe time (the borough version's overall scores differ from try 4's by 0.001 or less).
+
+## Limits and what is not done
+
+- September to December has been looked at several times for this model (safety net, group checks, borough test), so its scores are not an untouched test. 2026 is the untouched test and has not been run.
+- The group checks were run for try 4. For the borough version only the borough, rare-zone and overall results exist; the zone flags and the time-of-day results were not run again.
+- Prediction speed was not timed for CatBoost (the tuned forest took 6.8 ms for one trip).
+- Brooklyn (86.0% within the safe time in September to December), the rare zones (77.6% on 433 trips) and the eight flagged zones remain under the 90% target. No model reaches 90% (open decision 15 in `project-brief.md`).
+- Manhattan weekday daytime in September to December is slightly worse than with the tuned forest.
+- The searches scored only overall typical error and pinball; group trade-offs were seen afterwards.
+- Not tried: XGBoost (decision 2026-12-16), other boosting libraries, other bagging variants beyond Extra Trees, weather, and the month as an input (kept out of the 2025 folds).
