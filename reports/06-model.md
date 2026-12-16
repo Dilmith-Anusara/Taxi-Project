@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-16. Decisions and their reasons are in `project-brief.md`.
 
-**Where it stands:** the model in use is CatBoost try 4 with the borough as an extra input (`catboost_try_4_borough`). From September to December 2025 it beats the table baseline and the linear model, and it is slightly worse than the tuned forest (try 4 without the borough: typical error +0.020, pinball +0.008, both ranges above zero; the borough changes the overall scores by 0.001 or less). It was chosen by rules set before the runs. The reason recorded for keeping it over the forest: it is smaller (0.5 MB against 21 to 28 MB) and only slightly worse. No model reaches the 90% target for the safe time (85.2% in September to December). The weak groups remain: Brooklyn and rarely seen zones, and Manhattan weekdays by day in September to December. The 2026 final test has not been run.
+**Where it stands:** the model in use is CatBoost try 4 with the borough as an extra input (`catboost_try_4_borough`). From September to December 2025 it beats the table baseline and the linear model, and it is slightly worse than the tuned forest (try 4 without the borough: typical error +0.020, pinball +0.008, both ranges above zero; the borough changes the overall scores by 0.001 or less). It was chosen by rules set before the runs. The reason recorded for keeping it over the forest: it is smaller (0.5 MB against 21 to 28 MB) and only slightly worse. No model reaches the 90% target for the safe time (85.2% in September to December). The weak groups remain: Brooklyn and rarely seen zones, and Manhattan weekdays by day in September to December. On the 2026 final test (March to September 2026) it beats the table on typical error and pinball and is slightly better than the tuned forest; its share within the safe time is 87.6%, below the table's 88.6% and the 90% target.
 
 ## What the models predict
 
@@ -561,12 +561,84 @@ Manhattan and the other zones are unchanged. Brooklyn's share within the safe ti
 
 `catboost_try_4_borough`: one CatBoost model for both numbers (MultiQuantile, 50% and 90%), target as the logarithm of the duration. Inputs: the pickup zone and its borough (categories), the zone's usual time (median of its training trips), the pickup hour, weekend. Depth 4, learning rate 0.0473, 850 trees, regularisation 26.9. A safe time below the typical time is raised to the typical time. September to December 2025: typical error 8.301, pinball 2.282, 85.2% within the safe time (the borough version's overall scores differ from try 4's by 0.001 or less).
 
+## The 2026 final test (2026-12-16)
+
+Script `src/final_test_2026.py`, run once, after `python src/clean.py 2026`. No search and no new settings: the settings are those found on 2025 (try 4 and the tuned forest). Nothing was changed after seeing the results (decision D3 in `project-brief.md`). Before the run the code was rehearsed on 2025 (train March to August, test September): the answers of the table, the tuned forest and `cat_1` matched the saved ones exactly.
+
+**What was tested.** Five models on the same non-holiday 2026 trips: `table` (built from 2025, January-February table for January and February, March-December table for the rest), `forest_tuned` and `cat_1` (both trained on March to December 2025), `cat_2` (the same CatBoost trained on all of 2025, no month) and `cat_3` (`cat_2` with the month as a category). `cat_1` is the model in use; `cat_2` and `cat_3` are reported, not used to switch models. Training trips: 278,771 (March to December), 318,362 (all of 2025). Test trips: 203,492; 16 from 10 zones with no training trip were left out, 203,476 used. No safe time had to be raised to the typical time.
+
+**2026 data.** After the same cleaning rules, 2026 has fewer trips than 2025 (January to September: 286,334 read, 209,447 kept, against 340,727 and 244,788: -16.0% and -14.4%), more high-fare trips of 1 mile or more (8.4% of kept trips, against 6.2%), and the rules for distance, speed and tiny trips removed more per 1,000 trips (distance 22.4 against 14.2) while the negative-fare rule removed fewer (4.3 against 17.1). The reasons are unknown.
+
+### Headline: March to September 2026 (170,085 trips, 209 days)
+
+| Model | Typical error | Pinball | Within the safe time (%) | Average safe time (min) |
+|---|---|---|---|---|
+| `table` | 8.063 (7.750 to 8.388) | 2.251 (2.159 to 2.355) | 88.6 (87.0 to 90.0) | 64.6 |
+| `forest_tuned` | 7.949 (7.639 to 8.270) | 2.175 (2.075 to 2.286) | 87.5 (85.9 to 89.1) | 63.3 |
+| `cat_1` (in use) | 7.927 (7.611 to 8.254) | 2.165 (2.063 to 2.276) | 87.6 (85.9 to 89.2) | 63.2 |
+| `cat_2` | 8.012 | 2.185 | 86.5 | 62.5 |
+| `cat_3` | 7.882 | 2.234 | 85.0 | 61.8 |
+
+Differences from the same days (95% range from redrawing whole days; below zero = the first is lower):
+
+| | Typical error | Pinball | Within the safe time (points) |
+|---|---|---|---|
+| `cat_1` minus `table` | -0.136 (-0.148 to -0.123) | -0.087 (-0.099 to -0.073) | -1.00 (-1.18 to -0.84) |
+| `cat_1` minus `forest_tuned` | -0.022 (-0.031 to -0.014) | -0.010 (-0.013 to -0.007) | +0.03 (-0.05 to +0.10) |
+| `cat_2` minus `cat_1` | +0.085 (+0.031 to +0.140) | +0.020 (+0.008 to +0.033) | -1.07 (-1.18 to -0.96) |
+| `cat_3` minus `cat_2` | -0.130 (-0.252 to -0.007) | +0.049 (-0.009 to +0.110) | -1.48 (-2.33 to -0.71) |
+
+**Observed**
+
+- `cat_1` is better than the table on typical error and pinball, and its share within the safe time is lower (the table's safe times are 1.4 minutes longer on average).
+- `cat_1` is slightly better than the tuned forest on typical error and pinball (about 0.3% and 0.5%); the share within the safe time is the same. In September to December 2025 the order was the other way round.
+- Training on all of 2025 (`cat_2`) is worse than March to December (`cat_1`) on typical error, pinball and the share within the safe time.
+- The month input (`cat_3`): typical error slightly lower, pinball not different (the range includes zero), safe times shorter and fewer trips within them. The rule set before the run (the pinball range must lie entirely below zero) is not met.
+- By month, `cat_1` minus `forest_tuned` on pinball is below zero in all nine months; the range excludes zero in six (January, March, June, July, August, September), touches it in May and includes it in February and April. `cat_1` is lower than the table on typical error in all nine months (the range excludes zero from February to September).
+- `cat_3` minus `cat_2` on pinball, by month (single figures, no ranges): January +0.29, February +0.64, March +0.19, April +0.53, May -0.27, June -0.01, July -0.06, August -0.06, September +0.06.
+- `cat_1`'s share within the safe time by month: January 93.9%, February 89.0%, March 90.2%, April 83.3%, May 77.4%, June 84.4%, July 94.0%, August 93.1%, September 91.7%.
+
+### January and February 2026 (33,391 trips, 56 days; the March-December models have not seen these months)
+
+| Model | Typical error | Pinball | Within the safe time (%) |
+|---|---|---|---|
+| `table` (January-February table of 2025) | 9.073 (8.251 to 9.948) | 2.724 (2.420 to 3.079) | 77.9 (74.1 to 81.4) |
+| `forest_tuned` | 8.164 | 2.146 | 91.6 (89.7 to 93.5) |
+| `cat_1` | 8.165 | 2.139 | 91.5 (89.7 to 93.3) |
+| `cat_2` | 7.987 | 2.127 | 90.8 |
+| `cat_3` | 8.469 | 2.586 | 75.3 (71.6 to 78.8) |
+
+`cat_1` minus `table`: pinball -0.584 (-0.902 to -0.292), within the safe time +13.7 points (+11.7 to +16.0). `cat_3` minus `cat_2`: pinball +0.458 (+0.199 to +0.749), within the safe time -15.5 points (-17.7 to -13.6).
+
+### Headline by pickup borough
+
+| Borough (trips) | Within the safe time (%): `table` / `forest_tuned` / `cat_1` | `cat_1` minus `table`: typical error / pinball | `cat_1` minus `forest_tuned`: typical error / pinball |
+|---|---|---|---|
+| Brooklyn (6,956) | 91.5 / 89.3 / 90.3 | -1.101 / -0.223 | -0.130 (-0.184 to -0.073) / -0.021 (-0.041 to -0.003) |
+| Manhattan (139,177) | 87.8 / 87.3 / 87.3 | -0.016 / -0.041 | -0.022 (-0.032 to -0.014) / -0.008 (-0.012 to -0.005) |
+| Queens (23,693) | 92.1 / 88.5 / 88.3 | -0.561 / -0.319 | +0.006 (-0.014 to +0.027) / -0.016 (-0.024 to -0.007) |
+
+The remaining boroughs together (259 trips, 135 days) are too few to read much into.
+
+**Reading (not tested)**
+
+- The model's advantage over the table is largest in Brooklyn and Queens, where zones have fewer trips and the table falls back to coarser figures; in Manhattan it is small. The model shares what it learns across similar zones.
+- `cat_1` over the forest is a toss-up at this precision: the gap is small and the order changed between the two test periods.
+- The January and February pattern of 2025 did not repeat in 2026. The table built from those two months fell short (77.9% within the safe time), and so did the month input, while the March to December models did better without having seen them. One year of data cannot separate a month from a one-off, and this fits that.
+- Training on all of 2025 pulls the times down because two quick months are mixed in; the models have no way to know the month.
+- A model trained on 2025 does not follow month-to-month shifts: the share within the safe time moves between 77% and 94% across months. That is a reason for the monitor stage, not for more modelling.
+- Brooklyn's safe-time shortfall of 2025 did not appear in 2026 (90.3%). Groups differ between years.
+
+**Result:** `cat_1` stays the model in use. It beats the baseline table on typical error in every month from February to September, and on pinball in all nine months (the range excludes zero in seven); it is level with or slightly better than the tuned forest; it does not reach the 90% target for the safe time (87.6%, range 85.9 to 89.2). Only the table's range reaches 90% (88.6%, range 87.0 to 90.0), with longer safe times.
+
 ## Limits and what is not done
 
-- September to December has been looked at several times for this model (safety net, group checks, borough test), so its scores are not an untouched test. 2026 is the untouched test and has not been run.
+- September to December has been looked at several times for this model (safety net, group checks, borough test), so its scores are not an untouched test. 2026 was the untouched test and was run once (next section).
 - The group checks were run for try 4. For the borough version only the borough, rare-zone and overall results exist; the zone flags and the time-of-day results were not run again.
 - Prediction speed was not timed for CatBoost (the tuned forest took 6.8 ms for one trip).
 - Brooklyn (86.0% within the safe time in September to December), the rare zones (77.6% on 433 trips) and the eight flagged zones remain under the 90% target. No model reaches 90% (open decision 15 in `project-brief.md`).
 - Manhattan weekday daytime in September to December is slightly worse than with the tuned forest.
 - The searches scored only overall typical error and pinball; group trade-offs were seen afterwards.
 - Not tried: XGBoost (decision 2026-12-16), other boosting libraries, other bagging variants beyond Extra Trees, weather, and the month as an input (kept out of the 2025 folds).
+- 2026 final test: the January and February months are not like for like for the March-December models; the 2026 data has fewer trips and a different mix (more high-fare trips) than 2025; the share within the safe time varies a lot from month to month (77% to 94%) and the model cannot see that.
+- The final test used each 2026 month once and no setting was changed after it. It is also the only test on data the searches never touched, so it should not be repeated with changes.
