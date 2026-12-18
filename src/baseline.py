@@ -33,6 +33,7 @@ def block_label(day_type, hour):
     for start, end in blocks[day_type]:
         if start <= hour <= end:
             return f"{start:02d}-{end:02d}"
+    raise ValueError(f"hour must be between 0 and 23, not {hour}")
 
 
 def make_table(data, keys):
