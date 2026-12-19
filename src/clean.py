@@ -6,6 +6,9 @@ import datetime
 
 # The year to clean. "python src/clean.py 2026" cleans 2026. Without a year, 2025 is used.
 data_year = sys.argv[1] if len(sys.argv) > 1 else "2025"
+# Where to read the raw files and where to write the results. Without them, the project folders are used.
+raw_folder = sys.argv[2] if len(sys.argv) > 2 else "data/raw"
+processed_folder = sys.argv[3] if len(sys.argv) > 3 else "data/processed"
 if not (data_year.isdigit() and len(data_year) == 4):
     raise SystemExit(f"the year must have four digits, for example 2025, not {data_year}")
 print("year", data_year)
@@ -26,11 +29,11 @@ expected_types = {
 try:
     file_rows = con.sql(f"""
       SELECT DISTINCT file_name
-      FROM parquet_schema('data/raw/yellow_tripdata_{data_year}-*.parquet')
+      FROM parquet_schema('{raw_folder}/yellow_tripdata_{data_year}-*.parquet')
       ORDER BY file_name
     """).fetchall()
 except duckdb.IOException:
-    raise SystemExit(f"step 2, no files found for {data_year} in data/raw/")
+    raise SystemExit(f"step 2, no files found for {data_year} in {raw_folder}/")
 all_files = [row[0] for row in file_rows]
 
 good_files = []
@@ -152,7 +155,7 @@ import pandas as pd
 import shapefile
 from shapely.geometry import shape
 
-reader = shapefile.Reader("data/raw/taxi_zones/taxi_zones/taxi_zones.shp")
+reader = shapefile.Reader(f"{raw_folder}/taxi_zones/taxi_zones/taxi_zones.shp")
 
 for item in reader.shapeRecords():
     if item.record["LocationID"] == 132:
@@ -313,15 +316,15 @@ con.sql("SELECT high_fare, count(*) AS trips FROM clean_trips GROUP BY high_fare
 
 from pathlib import Path
 
-output_folder = Path("data/processed")
+output_folder = Path(processed_folder)
 output_folder.mkdir(parents=True, exist_ok=True)
 
 # Zones: the TLC zone list, plus each zone's shortest distance to JFK from the map.
-con.sql("""
+con.sql(f"""
   CREATE OR REPLACE TABLE zones AS
   SELECT lookup.LocationID, lookup.Borough, lookup.Zone, lookup.service_zone,
     zone_distance.min_miles AS min_miles_to_jfk
-  FROM read_csv('data/raw/taxi_zone_lookup.csv') AS lookup
+  FROM read_csv('{raw_folder}/taxi_zone_lookup.csv') AS lookup
   LEFT JOIN zone_distance
     ON lookup.LocationID = zone_distance.LocationID
 """)
@@ -352,7 +355,7 @@ files_to_save = [
 ]
 
 for table_name, file_name in files_to_save:
-    path = f"data/processed/{file_name}.parquet"
+    path = f"{processed_folder}/{file_name}.parquet"
     con.sql(f"COPY {table_name} TO '{path}' (FORMAT PARQUET)")
     saved_rows = con.sql(f"SELECT count(*) FROM read_parquet('{path}')").fetchone()[0]
     print("step 6, saved", path, "| rows", saved_rows)
@@ -422,7 +425,7 @@ for file, problems in skipped_files:
           VALUES ('{file_month}', NULL, 'step 2, file skipped', NULL, NULL, NULL, '{note}')
         """)
 
-con.sql(f"COPY monthly_log TO 'data/processed/cleaning_log_{data_year}.parquet' (FORMAT PARQUET)")
+con.sql(f"COPY monthly_log TO '{processed_folder}/cleaning_log_{data_year}.parquet' (FORMAT PARQUET)")
 
 # The report on screen.
 rows_in = con.sql("SELECT count(*) FROM to_jfk").fetchone()[0]
@@ -454,7 +457,7 @@ total_removed = sum(removed for rule_number, rule_name, removed in totals)
 if rows_in - total_removed != previous_rows:
     raise SystemExit("step 7, rows in minus rows removed does not equal rows out")
 
-trips_in_file = con.sql(f"SELECT count(*) FROM read_parquet('data/processed/trips_{data_year}.parquet')").fetchone()[0]
+trips_in_file = con.sql(f"SELECT count(*) FROM read_parquet('{processed_folder}/trips_{data_year}.parquet')").fetchone()[0]
 if trips_in_file != previous_rows:
     raise SystemExit(f"step 7, trips_{data_year}.parquet does not hold the rows of the last table")
 
