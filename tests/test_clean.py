@@ -73,7 +73,7 @@ def make_trip(label, minutes=25, distance=8.0, fare=30.0, pickup_zone=FAR_ZONE,
 
 def make_fake_trips():
     trips = pd.DataFrame([
-        # These nine must survive.
+        # These twelve must survive.
         make_trip("normal"),
         make_trip("edge_distance", distance=4.5, minutes=20, fare=20.0),    # 4.5 is the map minimum (5) minus 0.5: kept
         make_trip("just_under_three_hours", distance=20.0, minutes=179, fare=60.0),
@@ -81,8 +81,12 @@ def make_fake_trips():
         make_trip("new_years_day", pickup="2025-01-01 10:00:00"),           # kept, day type holiday
         make_trip("saturday", pickup="2025-01-18 10:00:00"),                # kept, day type weekend
         make_trip("exactly_5_mph", distance=5.0, minutes=60, fare=30.0),    # kept: 5 miles in 60 minutes is exactly 5 mph
-        make_trip("zero_fare", fare=0.0),                                   # kept: rule 5 removes only a fare below 0
+        make_trip("tiny_trip_at_ceiling", pickup_zone=NEAR_ZONE, distance=0.5, minutes=4, fare=8.25),   # kept: 8.25 is exactly the fare ceiling for 0.5 miles and 4 minutes
+        make_trip("spring_clock_change", pickup="2025-03-09 01:40:00", minutes=85),   # clock reads 01:40 to 03:05, but only 25 minutes passed
+        make_trip("autumn_clock_change", pickup="2025-11-02 01:50:00", minutes=-35),  # clock reads 01:50 to 01:15, but 25 minutes passed
+        make_trip("zero_fare", fare=0.0),                                  # kept: rule 5 removes only a fare below 0
         make_trip("exactly_one_mile", pickup_zone=NEAR_ZONE, distance=1.0, minutes=10, fare=100.0),   # kept: a tiny trip is below 1 mile
+
         # One trip for each rule, in the order of the rules in clean.py.
         make_trip("starts_at_jfk", pickup_zone=JFK),                                              # rule 1
         make_trip("zero_duration", minutes=0),                                                    # rule 2
@@ -93,7 +97,8 @@ def make_fake_trips():
         make_trip("tiny_trip_high_fare", pickup_zone=NEAR_ZONE, distance=0.5, minutes=3, fare=100.0),  # rule 3, tiny trip
         make_trip("three_hours", distance=20.0, minutes=180, fare=60.0),                          # rule 4, exactly 3 hours
         make_trip("negative_fare", fare=-5.0),                                                    # rule 5
-        make_trip("unknown_zone", pickup_zone=UNKNOWN_ZONE),                                      # rule 6
+        make_trip("unknown_zone_265", pickup_zone=265),                                           # rule 6, the other unknown zone
+        make_trip("unknown_zone", pickup_zone=UNKNOWN_ZONE),                                     # rule 6
 
         # Does not end at JFK, so it never enters the log.
         make_trip("goes_elsewhere", dropoff_zone=NEAR_ZONE),
@@ -134,6 +139,7 @@ def test_the_right_trips_survive(cleaned):
     survivors = set(cleaned["trips"]["label"])
     assert survivors == {
         "normal", "edge_distance", "exactly_5_mph", "zero_fare", "exactly_one_mile",
+        "tiny_trip_at_ceiling", "spring_clock_change", "autumn_clock_change",
         "just_under_three_hours", "high_fare", "new_years_day", "saturday",
     }
 
@@ -141,14 +147,21 @@ def test_the_right_trips_survive(cleaned):
 def test_each_rule_removes_the_expected_trips(cleaned):
     log = cleaned["log"].sort_values("rule_number")
     assert list(log["rule_number"]) == [1, 2, 3, 4, 5, 6, 7, 8, 9]
-    # One trip per step, except step 4 (speed of 60 mph or more): too_fast and exactly_60_mph.
-    assert list(log["rows_removed"]) == [1, 1, 1, 2, 1, 1, 1, 1, 1]
+    # One trip per step, except step 4 (speed of 60 mph or more: too_fast and exactly_60_mph)
+    # and step 9 (pickup zone 264 or 265: one trip each).
+    assert list(log["rows_removed"]) == [1, 1, 1, 2, 1, 1, 1, 1, 2]
 
 
 def test_the_log_starts_and_ends_with_the_right_counts(cleaned):
     log = cleaned["log"].sort_values("rule_number")
-    assert log["rows_in"].iloc[0] == 19    # 20 fake trips, one of them does not end at JFK
-    assert log["rows_out"].iloc[-1] == 9
+    assert log["rows_in"].iloc[0] == 23    # 24 fake trips, one of them does not end at JFK
+    assert log["rows_out"].iloc[-1] == 12
+
+
+def test_trips_over_a_clock_change_get_the_real_duration(cleaned):
+    trips = cleaned["trips"].set_index("label")
+    assert trips.loc["spring_clock_change", "duration_minutes"] == pytest.approx(25)
+    assert trips.loc["autumn_clock_change", "duration_minutes"] == pytest.approx(25)
 
 
 def test_day_types_and_the_high_fare_mark(cleaned):
