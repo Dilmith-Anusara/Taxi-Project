@@ -30,7 +30,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Run scripts from the repo root, e.g. `python src/clean.py 2025` (the year to clean; 2025 if left out). After cleaning, `python src/summary.py 2025` builds the baseline table and `python src/score_baseline.py 2025` scores it on later months. The models run next: `python src/model_linear.py`, then `python src/linear_interactions.py` (it reads the first one's saved predictions); each takes about 20 minutes. `mlflow ui --backend-store-uri sqlite:///mlflow.db` shows the recorded runs. Notebooks in `notebooks/` are numbered in reading order.
+Run scripts from the repo root, e.g. `python src/clean.py 2025` (the year to clean; 2025 if left out). After cleaning, `python src/summary.py 2025` builds the baseline table and `python src/score_baseline.py 2025` scores it on later months. The models run next: `python src/model_linear.py`, then `python src/linear_interactions.py` (it reads the first one's saved predictions); each takes about 20 minutes. `mlflow ui --backend-store-uri sqlite:///mlflow.db` shows the recorded runs. `python src/run_all.py 2025` runs the tests, then cleaning, the baseline table and its scoring for one year. To fit the final model (CatBoost, March to December 2025), save it in MLflow and check it, run `python src/run_model.py` (about 4 minutes; it needs `python src/run_all.py 2025` first, and each run adds a new version of `jfk_travel_time` in `mlflow.db`; the alias `champion` moves to a version only after its check passes). The fit uses one thread so that two runs give the same answers. Run the tests alone with `python -m pytest`. Notebooks in `notebooks/` are numbered in reading order.
 
 ## Cleaning rules
 
