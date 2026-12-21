@@ -1,5 +1,6 @@
 import os
 import pandas as pd
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import mlflow
 import mlflow.pyfunc
@@ -25,10 +26,29 @@ class TripQuestion(BaseModel):
   pickup_time: datetime
   time_zone: str | None = None
 
+NEW_YORK = ZoneInfo("America/New_York")
+
+def new_york_time(pickup_time, time_zone):
+  if time_zone is not None:
+    try:
+      zone = ZoneInfo(time_zone)
+    except (ZoneInfoNotFoundError, ValueError):
+      raise HTTPException(status_code=422, detail=f"unknown time zone {time_zone}")
+
+    if pickup_time.tzinfo is None:
+      pickup_time = pickup_time.replace(tzinfo=zone)
+    elif pickup_time.utcoffset() != pickup_time.astimezone(zone).utcoffset():
+      raise HTTPException(status_code=422, detail="the offset in pickup_time does not match time_zone")
+
+  if pickup_time.tzinfo is None:
+    return pickup_time
+  return pickup_time.astimezone(NEW_YORK)
+
 @app.post("/predict")
 def predict(question: TripQuestion):
-  hour = question.pickup_time.hour
-  is_weekend = 1 if question.pickup_time.weekday() >= 5 else 0
+  new_york = new_york_time(question.pickup_time, question.time_zone)
+  hour = new_york.hour
+  is_weekend = 1 if new_york.weekday() >= 5 else 0
   asked = pd.DataFrame({"zone": [question.zone], "hour": [hour], "is_weekend": [is_weekend]})
   
   try:
@@ -41,4 +61,5 @@ def predict(question: TripQuestion):
     "safe_minutes": float(answers.loc[0, "safe_minutes"]),
     "hour": hour,
     "is_weekend": is_weekend,
+    "new_york_time": new_york.isoformat(),
   }
