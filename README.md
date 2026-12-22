@@ -1,6 +1,41 @@
 # NYC Yellow Taxi: Travel Time to JFK
 
-An ML engineering project that predicts taxi trip time to JFK, compared with an analysis baseline.
+Predicts a typical and a safe taxi time to JFK from 241 pickup zones, all but one of them in New York City. On 170,085 trips from 2026 that the model had never seen, **87.6% finished within the safe time** (target 90%).
+
+Built from start to finish: data cleaning, baseline, model, tests, API and monthly monitoring.
+
+[One-page summary](reports/summary.md) · [Full write-up](reports/write-up.md) · [How to run](#how-to-run)
+
+## Findings
+
+All figures are for March to September 2026, which was kept aside and used once as the final test.
+
+![Typical and safe taxi time from Manhattan to JFK by pickup hour](figures/typical-and-safe-time-by-hour.png)
+
+- **Plan by the safe time.** For a weekday pickup in Manhattan from 15:00 to 18:59, the typical time is 70 minutes and the safe time is 88 (26,175 trips).
+- **The safe time is close to its target, but not every month.** Overall 87.6% of trips finished within it (95% range 85.9 to 89.2). By month in 2026 it moved between 77% and 94%, with April to June below target.
+- **The model helps most where trips are few.** Against a simple table of past trips, its average error is 1.1 minutes lower in Brooklyn (6,956 trips) and 0.6 in Queens (23,693), but about the same in Manhattan (139,177).
+- **Weak spot:** on weekdays before 5:00, only 80.3% of trips finished within the safe time (7,675 trips).
+
+The time covers the taxi ride only, from pickup to dropoff. There is no answer for public holidays. More limits are in the [write-up](reports/write-up.md#limitations).
+
+## What is built
+
+| Part | What it does | Tools |
+|---|---|---|
+| Cleaning | Applies a fixed list of rules and logs the rows each one removes | DuckDB (SQL), Python |
+| Models | Compares a baseline table, linear models, forests and CatBoost | statsmodels, quantile-forest, CatBoost, Optuna, MLflow |
+| Tests | 73 automated tests of the main rules and calculations | pytest |
+| API | Returns both times for a zone and a pickup time (runs locally) | FastAPI |
+| Monitoring | Checks each month's predictions and inputs, with a warning and an alarm level | Python, Evidently |
+
+## How I worked with AI
+
+I built this project with Claude, an AI assistant, and used it to learn as well as to work faster.
+
+- **What I decided:** the question, the cleaning rules, the model to use, what the API refuses to answer, and the warning and alarm levels. For most choices Claude gave me options with their trade-offs and I picked one. The decisions are recorded with dates in [project-brief.md](project-brief.md).
+- **What Claude did:** it explained methods, challenged my ideas, wrote the model scripts and much of the other code, and drafted the reports. From the pipeline stage on, I typed part of the code myself from examples it showed me.
+- **How the work was checked:** 73 automated tests, small examples worked out by hand, and mistakes added on purpose to see whether the tests catch them. One check showed that two fits of the same model gave different answers, so the training was changed to make it repeatable. The 2026 test data was used once for the final test, and nothing in the model was tuned to it.
 
 ## Question
 
@@ -38,6 +73,8 @@ To check the model on a month of real trips, clean that year first (`python src/
 - `python src/input_report.py 2026 9` compares the month's pickup zones, hours and weekday or weekend mix with the months the model was fitted on, and saves a web page in `data/processed/` (made with Evidently).
 
 The two answer different questions: the first shows whether the predictions are still good, the second whether the trips still look like the ones the model learned from. Neither splits the result by borough or compares the model with the baseline table.
+
+`python src/make_figures.py` makes the figures and the table of findings from the saved results of the 2026 final test (`src/final_test_2026.py`).
 
 Notebooks in `notebooks/` are numbered in reading order.
 
@@ -77,7 +114,3 @@ LaGuardia pickups are kept as an ordinary pickup area: a rider there really does
 In 12 Queens zones the safe time differs by more than 5 minutes depending on whether the high-fare trips of 1 mile or more are kept. Zone, time, distance and recorded tolls do not explain the difference. Because arriving early costs less than missing a flight, the safe time uses whichever of the two figures is larger, which may be too cautious.
 
 Store-and-forward trips (records held in the taxi and sent later) are kept: compared with trips sent normally from the same vendor, zone, day type and hour, their times differ by 0.2 minutes.
-
-## Findings
-
-None yet.
