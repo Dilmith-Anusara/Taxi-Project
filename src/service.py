@@ -6,6 +6,7 @@ import mlflow
 import mlflow.pyfunc
 from mlflow import MlflowClient
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import RedirectResponse
 
 from datetime import datetime
 from pydantic import BaseModel
@@ -29,6 +30,10 @@ MODEL_VERSION = registry_version(MODEL_URI)
 MODEL_ID = model.metadata.model_id
 
 app = FastAPI()
+
+@app.get("/", include_in_schema=False)
+def home():
+  return RedirectResponse("/docs")
 
 @app.get("/health")
 def health():

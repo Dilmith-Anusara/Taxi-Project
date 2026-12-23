@@ -1,0 +1,9 @@
+# only what the online service needs; the versions match requirements.txt
+fastapi==0.166.0
+uvicorn==0.56.0
+mlflow-skinny==3.18.0    # the small version of MLflow, enough to load the model
+catboost==1.2.10
+pandas==2.3.3
+numpy==2.4.1
+pyarrow==23.0.0
+tzdata==2026.6

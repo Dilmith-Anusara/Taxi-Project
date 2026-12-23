@@ -86,3 +86,9 @@ def test_health_says_ok(client):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+
+
+def test_the_main_address_opens_the_docs_page(client):
+    reply = client.get("/")
+    assert reply.status_code == 200
+    assert reply.url.path == "/docs"
