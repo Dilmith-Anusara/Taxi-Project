@@ -4,7 +4,13 @@ Predicts a typical and a safe taxi time to JFK from 241 pickup zones, all but on
 
 Built from start to finish: data cleaning, baseline, model, tests, API and monthly monitoring.
 
-[One-page summary](reports/summary.md) · [Full write-up](reports/write-up.md) · [How to run](#how-to-run)
+**[Try it online](https://jfk-taxi-time.onrender.com)** · [One-page summary](reports/summary.md) · [Full write-up](reports/write-up.md) · [How to run](#how-to-run)
+
+To try it, open the link, choose `POST /predict`, then "Try it out", paste the line below and click "Execute". Zone 230 is Times Square. The service sleeps when nobody uses it, so the first page can take a minute or more to open.
+
+```json
+{"zone": 230, "pickup_time": "2026-12-28T16:00:00"}
+```
 
 ## Findings
 
@@ -26,7 +32,7 @@ The time covers the taxi ride only, from pickup to dropoff. There is no answer f
 | Cleaning | Applies a fixed list of rules and logs the rows each one removes | DuckDB (SQL), Python |
 | Models | Compares a baseline table, linear models, forests and CatBoost | statsmodels, quantile-forest, CatBoost, Optuna, MLflow |
 | Tests | 74 automated tests of the main rules and calculations | pytest |
-| API | Returns both times for a zone and a pickup time (runs locally) | FastAPI |
+| API | Returns both times for a zone and a pickup time ([online](https://jfk-taxi-time.onrender.com)) | FastAPI, Render |
 | Monitoring | Checks each month's predictions and inputs, with a warning and an alarm level | Python, Evidently |
 
 ## How I worked with AI

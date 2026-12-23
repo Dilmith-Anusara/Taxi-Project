@@ -101,7 +101,7 @@ The table is not worse on everything. Its safe times are 1.4 minutes longer on a
 - **Pipeline.** One command cleans a year of data, builds the baseline and scores it, and stops with a message if a step fails. 74 automated tests cover the main rules and calculations.
 - **Repeatable training.** Two fits of the same model gave answers up to 23 minutes apart for some questions, because the work was shared between processor cores in a different order each time. Training on one core made two fits identical on all 11,568 test questions.
 - **Checked before use.** Each fitted model is saved in MLflow, loaded again in a fresh process, and compared with its reference answers. Only then is it marked for use.
-- **API.** A FastAPI service takes a zone and a pickup time and returns both times. It refuses, with a clear message, when it has no basis for an answer: holidays, unknown zones and unclear time zones. It runs on a local machine and is not online.
+- **API.** A FastAPI service takes a zone and a pickup time and returns both times. It refuses, with a clear message, when it has no basis for an answer: holidays, unknown zones and unclear time zones. It is [online](https://jfk-taxi-time.onrender.com) on a free host, so it sleeps when unused and can take a minute or more to wake up.
 - **Monitoring.** Each month, one script compares predictions with real trips and gives OK, a warning or an alarm. A second one checks whether the trips still look like the training data. In May 2026 the inputs looked normal while the safe time failed, so both checks are needed.
 
 ## Limitations
