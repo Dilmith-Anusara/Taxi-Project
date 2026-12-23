@@ -1,0 +1,25 @@
+flavors:
+  python_function:
+    artifacts:
+      catboost_model:
+        path: artifacts/model.cbm
+        uri: artifacts/model.cbm
+      zone_table:
+        path: artifacts/zone_table.parquet
+        uri: artifacts/zone_table.parquet
+    cloudpickle_version: 3.1.3
+    code: code
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.pyfunc.model
+    python_model: python_model.pkl
+    python_version: 3.14.5
+    streamable: false
+mlflow_version: 3.18.0
+model_id: m-9abf1bcddc2f43889c1f1d6106d5c960
+model_size_bytes: 533948
+model_uuid: m-9abf1bcddc2f43889c1f1d6106d5c960
+prompts: null
+run_id: 587084fefd44439595468bbef3db3764
+utc_time_created: '2026-12-20 16:56:35.112056'

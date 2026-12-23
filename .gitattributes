@@ -1,0 +1,2 @@
+# keep the model files byte for byte: no line-ending changes
+model/** -text

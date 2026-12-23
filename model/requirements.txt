@@ -1,0 +1,4 @@
+catboost==1.2.10
+pandas
+numpy
+mlflow==3.18.0
