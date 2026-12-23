@@ -1,4 +1,6 @@
 import os
+from pathlib import Path
+
 import pandas as pd
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -6,7 +8,7 @@ import mlflow
 import mlflow.pyfunc
 from mlflow import MlflowClient
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse
 
 from datetime import datetime
 from pydantic import BaseModel
@@ -29,11 +31,17 @@ def registry_version(model_uri):
 MODEL_VERSION = registry_version(MODEL_URI)
 MODEL_ID = model.metadata.model_id
 
+PAGE = Path(__file__).parent / "page"
+
 app = FastAPI()
 
 @app.get("/", include_in_schema=False)
 def home():
-  return RedirectResponse("/docs")
+  return FileResponse(PAGE / "index.html")
+
+@app.get("/zones.json", include_in_schema=False)
+def zones():
+  return FileResponse(PAGE / "zones.json")
 
 @app.get("/health")
 def health():

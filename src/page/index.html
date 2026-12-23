@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How long is a taxi to JFK?</title>
+<meta name="description" content="A typical and a safe taxi time to JFK airport, from any New York pickup area the model knows.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23f6b919'/><path d='M3 6h2v2H3zM7 6h2v2H7zM11 6h2v2h-2zM5 8h2v2H5zM9 8h2v2H9z' fill='%23161616'/></svg>">
+<style>
+  :root {
+    --yellow: #f6b919;
+    --ink: #161616;
+    --soft: #5c5c58;
+    --line: #d5d5cf;
+    --page: #f3f3ef;
+    --field: #ffffff;
+    --meter: #161616;
+    --meter-soft: #b4b4ac;
+    --meter-line: #3a3a37;
+    --numbers: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+  .checks {
+    height: 16px;
+    background: repeating-conic-gradient(var(--ink) 0 25%, var(--yellow) 0 50%) 0 0 / 16px 16px;
+  }
+  main { max-width: 1000px; margin: 0 auto; padding: 40px 24px 48px; }
+  h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+  .intro { margin: 12px 0 32px; max-width: 56ch; color: var(--soft); }
+
+  .planner { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; align-items: stretch; }
+  .planner > * { min-width: 0; }
+  form { display: grid; gap: 20px; align-content: start; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend, label.name { display: block; padding: 0; margin-bottom: 6px; font-weight: 600; }
+  .boroughs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .boroughs label { cursor: pointer; }
+  .boroughs input { position: absolute; opacity: 0; }
+  .boroughs span { display: block; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); }
+  .boroughs input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .boroughs input:focus-visible + span { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  select, input[type="date"], input[type="time"] {
+    width: 100%; min-width: 0; height: 48px; padding: 0 12px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--field); color: var(--ink); font: inherit;
+  }
+  .when { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .when > * { min-width: 0; }
+  button {
+    height: 52px; border: 0; border-radius: 8px;
+    background: var(--yellow); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer;
+  }
+  button:hover { background: #ffc931; }
+  button:disabled { opacity: 0.6; cursor: wait; }
+  select:focus-visible, input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  .meter { display: flex; flex-direction: column; background: var(--meter); color: #fff; border-radius: 12px; padding: 28px; min-height: 400px; }
+  .meter p { margin: 0; }
+  .trip { color: var(--meter-soft); }
+  .answer { margin-top: 20px; }
+  .safe { font-family: var(--numbers); color: var(--yellow); font-size: clamp(5rem, 15vw, 7.5rem); line-height: 0.95; font-variant-numeric: tabular-nums; }
+  .safe small { font-size: 0.26em; margin-left: 0.25em; }
+  .typical { margin-top: 10px !important; font-size: 1.1rem; }
+
+  .road { position: relative; height: 6px; margin: 40px 0 0; border-radius: 3px; background: var(--meter-line); }
+  .road .usual { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: #fff; }
+  .road .extra { position: absolute; inset: 0 0 0 auto; border-radius: 0 3px 3px 0; background: var(--yellow); }
+  .stops { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 0.9rem; color: var(--meter-soft); }
+  .stops b { display: block; color: #fff; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+  .stops i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; background: #fff; }
+  .stops div:last-child i { background: var(--yellow); }
+  .caution { margin-top: 24px !important; padding-top: 16px; border-top: 1px solid var(--meter-line); }
+  .message { margin: auto 0 !important; font-size: 1.25rem; }
+  [hidden] { display: none !important; }
+
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .notes h2 { margin: 0 0 4px; font-size: 1rem; }
+  .notes p { margin: 0; color: var(--soft); max-width: 52ch; }
+  footer { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+  a { color: inherit; text-underline-offset: 3px; }
+
+  @media (max-width: 760px) {
+    main { padding: 28px 16px 40px; }
+    .planner, .notes { grid-template-columns: 1fr; }
+    .meter { padding: 24px 20px; min-height: 360px; }
+  }
+</style>
+</head>
+<body>
+<div class="checks" aria-hidden="true"></div>
+<main>
+  <h1>How long is a taxi to JFK?</h1>
+  <p class="intro">Pick where and when you get in. You get the usual time, and a safe time that aims to cover 9 trips in 10.</p>
+
+  <div class="planner">
+    <form id="form">
+      <fieldset>
+        <legend>Borough</legend>
+        <div class="boroughs" id="boroughs"></div>
+      </fieldset>
+      <div>
+        <label class="name" for="zone">Pickup area</label>
+        <select id="zone" required></select>
+      </div>
+      <div class="when">
+        <div>
+          <label class="name" for="date">Date</label>
+          <input id="date" type="date" required>
+        </div>
+        <div>
+          <label class="name" for="time">New York time</label>
+          <input id="time" type="time" value="16:00" required>
+        </div>
+      </div>
+      <button id="button">Show my taxi time</button>
+    </form>
+
+    <section class="meter" aria-live="polite" aria-label="Your taxi time">
+      <p class="trip" id="trip"></p>
+      <p class="message" id="message">Loading…</p>
+      <div id="result" hidden>
+        <div class="answer">
+          <p>Allow</p>
+          <p class="safe"><span id="safe"></span><small>min</small></p>
+          <p class="typical" id="typical"></p>
+        </div>
+        <div class="road" aria-hidden="true"><div class="usual" id="usual"></div><div class="extra" id="extra"></div></div>
+        <div class="stops">
+          <div>Pickup<b id="start"></b></div>
+          <div><i></i>Usually there<b id="usual-arrival"></b></div>
+          <div><i></i>Safely there<b id="safe-arrival"></b></div>
+        </div>
+        <p class="caution" id="caution" hidden></p>
+      </div>
+    </section>
+  </div>
+
+  <div class="notes">
+    <div>
+      <h2>How good is the safe time?</h2>
+      <p>On 170,085 trips from March to September 2026 that the model had never seen, 87.6% finished within it. The goal is 90%.</p>
+    </div>
+    <div>
+      <h2>What it leaves out</h2>
+      <p>This is the taxi ride only. Add time to find a taxi, check in and pass security. It cannot see today's traffic or weather.</p>
+    </div>
+  </div>
+  <footer>
+    <a href="https://github.com/Dilmith-Anusara/Taxi-Project">How it was built</a>
+    <a href="/docs">API for developers</a>
+  </footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const BOROUGHS = ["Manhattan", "Queens", "Brooklyn", "Bronx", "Staten Island", "EWR"];
+const FEW_TRIPS = 30;
+let zones = [];
+
+function showMessage(text) {
+  $("message").textContent = text;
+  $("message").hidden = false;
+  $("result").hidden = true;
+}
+
+function fillAreas(borough) {
+  const areas = zones.filter((zone) => zone.borough === borough);
+  $("zone").replaceChildren(...areas.map((zone) => {
+    const twins = areas.filter((other) => other.name === zone.name).length > 1;
+    return new Option(twins ? `${zone.name} (zone ${zone.id})` : zone.name, zone.id);
+  }));
+}
+
+function fillBoroughs() {
+  for (const borough of BOROUGHS) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    const text = document.createElement("span");
+    input.type = "radio";
+    input.name = "borough";
+    input.checked = borough === "Manhattan";
+    input.addEventListener("change", () => fillAreas(borough));
+    text.textContent = borough === "EWR" ? "Newark" : borough;
+    label.append(input, text);
+    $("boroughs").append(label);
+  }
+}
+
+// The date in New York, a number of days from now, as 2026-12-28
+function newYorkDate(daysAhead) {
+  const day = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(day);
+}
+
+// Clock time after some minutes. "Z" only stops the browser from using its own time zone.
+function clock(date, time, minutes) {
+  const moment = new Date(new Date(`${date}T${time}Z`).getTime() + minutes * 60 * 1000);
+  return moment.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+}
+
+function cautionFor(zone, answer) {
+  if (zone.trips < FEW_TRIPS) {
+    const count = zone.trips === 1 ? "1 past trip" : `${zone.trips} past trips`;
+    return `Take care: the model saw only ${count} from this area, so this is a rough guess.`;
+  }
+  if (!answer.is_weekend && answer.hour < 5) {
+    return "Take care: on weekdays before 5 AM, only about 80% of test trips finished within the safe time.";
+  }
+  return "";
+}
+
+function showAnswer(zone, date, time, answer) {
+  const typical = Math.round(answer.typical_minutes);
+  const safe = Math.max(Math.ceil(answer.safe_minutes), typical);
+  $("safe").textContent = safe;
+  $("typical").textContent = `The usual time is ${typical} minutes.`;
+  $("usual").style.width = `${100 * typical / safe}%`;
+  $("extra").style.width = `${100 * (safe - typical) / safe}%`;
+  $("start").textContent = clock(date, time, 0);
+  $("usual-arrival").textContent = clock(date, time, typical);
+  $("safe-arrival").textContent = clock(date, time, safe);
+  $("caution").textContent = cautionFor(zone, answer);
+  $("caution").hidden = $("caution").textContent === "";
+  $("message").hidden = true;
+  $("result").hidden = false;
+}
+
+// Asks the service. Returns true if the date is a holiday, which has no answer.
+async function ask() {
+  const zone = zones.find((one) => one.id === Number($("zone").value));
+  const date = $("date").value;
+  const time = $("time").value;
+  const day = new Date(`${date}T00:00Z`).toLocaleDateString("en-US",
+    { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+  $("trip").textContent = `${zone.name} to JFK, ${day}`;
+  $("button").disabled = true;
+  showMessage("Working it out…");
+  try {
+    const reply = await fetch("/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ zone: zone.id, pickup_time: `${date}T${time}:00` }),
+    });
+    const answer = await reply.json();
+    if (reply.ok) {
+      showAnswer(zone, date, time, answer);
+    } else if (String(answer.detail).startsWith("no answer for holidays")) {
+      const holiday = answer.detail.split(" is ")[1];
+      showMessage(`There is no answer for public holidays, and this date is ${holiday}. Choose another date.`);
+      return true;
+    } else {
+      showMessage("The service could not answer this question. Check the date and time, then try again.");
+    }
+  } catch {
+    showMessage("The service did not reply. It may be waking up. Wait a minute, then try again.");
+  } finally {
+    $("button").disabled = false;
+  }
+  return false;
+}
+
+async function start() {
+  fillBoroughs();
+  try {
+    zones = await (await fetch("/zones.json")).json();
+  } catch {
+    showMessage("The list of pickup areas did not load. Reload the page.");
+    return;
+  }
+  fillAreas("Manhattan");
+  $("zone").value = "230";
+  // Show an answer for tomorrow, or for the first day after it that is not a holiday
+  for (let days = 1; days <= 5; days++) {
+    $("date").value = newYorkDate(days);
+    if (!(await ask())) break;
+  }
+}
+
+$("form").addEventListener("submit", (event) => { event.preventDefault(); ask(); });
+start();
+</script>
+</body>
+</html>

@@ -1,8 +1,11 @@
 """Copy the champion model into model/, so the service can run without the MLflow database.
 
+It also writes src/page/zones.json, the list of pickup areas shown on the web page.
+
 Run from the repo root after a new model becomes champion: python src/export_model.py
 """
 
+import json
 import shutil
 from pathlib import Path
 
@@ -41,5 +44,13 @@ questions = pd.DataFrame(
 copy = mlflow.pyfunc.load_model(str(FOLDER))
 if not copy.predict(questions).equals(champion.predict(questions)):
   raise SystemExit("The copy does not give the same answers as the champion. Do not use it.")
+
+# 4. Write the pickup areas the model knows, with their names, for the web page
+names = pd.read_parquet("data/processed/zones.parquet").set_index("LocationID")["Zone"]
+areas = []
+for row in champion.unwrap_python_model().zone_table.itertuples():
+  areas.append({"id": int(row.Index), "name": names[row.Index], "borough": row.borough, "trips": int(row.train_trips)})
+areas.sort(key=lambda area: area["name"])
+Path("src/page/zones.json").write_text(json.dumps(areas, indent=0) + "\n", encoding="utf-8")
 
 print(f"model version {version} copied to {FOLDER}/ | same answers on all {len(questions)} questions")

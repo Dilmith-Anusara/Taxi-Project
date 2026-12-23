@@ -1,0 +1,1448 @@
+[
+{
+"id": 3,
+"name": "Allerton/Pelham Gardens",
+"borough": "Bronx",
+"trips": 7
+},
+{
+"id": 4,
+"name": "Alphabet City",
+"borough": "Manhattan",
+"trips": 363
+},
+{
+"id": 6,
+"name": "Arrochar/Fort Wadsworth",
+"borough": "Staten Island",
+"trips": 2
+},
+{
+"id": 7,
+"name": "Astoria",
+"borough": "Queens",
+"trips": 343
+},
+{
+"id": 8,
+"name": "Astoria Park",
+"borough": "Queens",
+"trips": 11
+},
+{
+"id": 9,
+"name": "Auburndale",
+"borough": "Queens",
+"trips": 14
+},
+{
+"id": 10,
+"name": "Baisley Park",
+"borough": "Queens",
+"trips": 227
+},
+{
+"id": 11,
+"name": "Bath Beach",
+"borough": "Brooklyn",
+"trips": 6
+},
+{
+"id": 12,
+"name": "Battery Park",
+"borough": "Manhattan",
+"trips": 47
+},
+{
+"id": 13,
+"name": "Battery Park City",
+"borough": "Manhattan",
+"trips": 3024
+},
+{
+"id": 14,
+"name": "Bay Ridge",
+"borough": "Brooklyn",
+"trips": 41
+},
+{
+"id": 15,
+"name": "Bay Terrace/Fort Totten",
+"borough": "Queens",
+"trips": 4
+},
+{
+"id": 16,
+"name": "Bayside",
+"borough": "Queens",
+"trips": 11
+},
+{
+"id": 17,
+"name": "Bedford",
+"borough": "Brooklyn",
+"trips": 257
+},
+{
+"id": 18,
+"name": "Bedford Park",
+"borough": "Bronx",
+"trips": 2
+},
+{
+"id": 19,
+"name": "Bellerose",
+"borough": "Queens",
+"trips": 19
+},
+{
+"id": 20,
+"name": "Belmont",
+"borough": "Bronx",
+"trips": 3
+},
+{
+"id": 21,
+"name": "Bensonhurst East",
+"borough": "Brooklyn",
+"trips": 8
+},
+{
+"id": 22,
+"name": "Bensonhurst West",
+"borough": "Brooklyn",
+"trips": 12
+},
+{
+"id": 23,
+"name": "Bloomfield/Emerson Hill",
+"borough": "Staten Island",
+"trips": 2
+},
+{
+"id": 24,
+"name": "Bloomingdale",
+"borough": "Manhattan",
+"trips": 746
+},
+{
+"id": 25,
+"name": "Boerum Hill",
+"borough": "Brooklyn",
+"trips": 288
+},
+{
+"id": 26,
+"name": "Borough Park",
+"borough": "Brooklyn",
+"trips": 8
+},
+{
+"id": 28,
+"name": "Briarwood/Jamaica Hills",
+"borough": "Queens",
+"trips": 285
+},
+{
+"id": 29,
+"name": "Brighton Beach",
+"borough": "Brooklyn",
+"trips": 10
+},
+{
+"id": 31,
+"name": "Bronx Park",
+"borough": "Bronx",
+"trips": 3
+},
+{
+"id": 32,
+"name": "Bronxdale",
+"borough": "Bronx",
+"trips": 1
+},
+{
+"id": 33,
+"name": "Brooklyn Heights",
+"borough": "Brooklyn",
+"trips": 344
+},
+{
+"id": 34,
+"name": "Brooklyn Navy Yard",
+"borough": "Brooklyn",
+"trips": 5
+},
+{
+"id": 35,
+"name": "Brownsville",
+"borough": "Brooklyn",
+"trips": 119
+},
+{
+"id": 36,
+"name": "Bushwick North",
+"borough": "Brooklyn",
+"trips": 145
+},
+{
+"id": 37,
+"name": "Bushwick South",
+"borough": "Brooklyn",
+"trips": 266
+},
+{
+"id": 38,
+"name": "Cambria Heights",
+"borough": "Queens",
+"trips": 38
+},
+{
+"id": 39,
+"name": "Canarsie",
+"borough": "Brooklyn",
+"trips": 179
+},
+{
+"id": 40,
+"name": "Carroll Gardens",
+"borough": "Brooklyn",
+"trips": 72
+},
+{
+"id": 41,
+"name": "Central Harlem",
+"borough": "Manhattan",
+"trips": 870
+},
+{
+"id": 42,
+"name": "Central Harlem North",
+"borough": "Manhattan",
+"trips": 299
+},
+{
+"id": 43,
+"name": "Central Park",
+"borough": "Manhattan",
+"trips": 2432
+},
+{
+"id": 45,
+"name": "Chinatown",
+"borough": "Manhattan",
+"trips": 590
+},
+{
+"id": 47,
+"name": "Claremont/Bathgate",
+"borough": "Bronx",
+"trips": 6
+},
+{
+"id": 48,
+"name": "Clinton East",
+"borough": "Manhattan",
+"trips": 7963
+},
+{
+"id": 49,
+"name": "Clinton Hill",
+"borough": "Brooklyn",
+"trips": 303
+},
+{
+"id": 50,
+"name": "Clinton West",
+"borough": "Manhattan",
+"trips": 1426
+},
+{
+"id": 51,
+"name": "Co-Op City",
+"borough": "Bronx",
+"trips": 8
+},
+{
+"id": 52,
+"name": "Cobble Hill",
+"borough": "Brooklyn",
+"trips": 78
+},
+{
+"id": 53,
+"name": "College Point",
+"borough": "Queens",
+"trips": 13
+},
+{
+"id": 54,
+"name": "Columbia Street",
+"borough": "Brooklyn",
+"trips": 28
+},
+{
+"id": 55,
+"name": "Coney Island",
+"borough": "Brooklyn",
+"trips": 24
+},
+{
+"id": 56,
+"name": "Corona",
+"borough": "Queens",
+"trips": 11
+},
+{
+"id": 57,
+"name": "Corona",
+"borough": "Queens",
+"trips": 6
+},
+{
+"id": 60,
+"name": "Crotona Park East",
+"borough": "Bronx",
+"trips": 1
+},
+{
+"id": 61,
+"name": "Crown Heights North",
+"borough": "Brooklyn",
+"trips": 672
+},
+{
+"id": 62,
+"name": "Crown Heights South",
+"borough": "Brooklyn",
+"trips": 191
+},
+{
+"id": 63,
+"name": "Cypress Hills",
+"borough": "Brooklyn",
+"trips": 63
+},
+{
+"id": 66,
+"name": "DUMBO/Vinegar Hill",
+"borough": "Brooklyn",
+"trips": 255
+},
+{
+"id": 64,
+"name": "Douglaston",
+"borough": "Queens",
+"trips": 6
+},
+{
+"id": 65,
+"name": "Downtown Brooklyn/MetroTech",
+"borough": "Brooklyn",
+"trips": 592
+},
+{
+"id": 67,
+"name": "Dyker Heights",
+"borough": "Brooklyn",
+"trips": 5
+},
+{
+"id": 68,
+"name": "East Chelsea",
+"borough": "Manhattan",
+"trips": 6034
+},
+{
+"id": 69,
+"name": "East Concourse/Concourse Village",
+"borough": "Bronx",
+"trips": 8
+},
+{
+"id": 70,
+"name": "East Elmhurst",
+"borough": "Queens",
+"trips": 1171
+},
+{
+"id": 71,
+"name": "East Flatbush/Farragut",
+"borough": "Brooklyn",
+"trips": 62
+},
+{
+"id": 72,
+"name": "East Flatbush/Remsen Village",
+"borough": "Brooklyn",
+"trips": 303
+},
+{
+"id": 73,
+"name": "East Flushing",
+"borough": "Queens",
+"trips": 5
+},
+{
+"id": 74,
+"name": "East Harlem North",
+"borough": "Manhattan",
+"trips": 516
+},
+{
+"id": 75,
+"name": "East Harlem South",
+"borough": "Manhattan",
+"trips": 1498
+},
+{
+"id": 76,
+"name": "East New York",
+"borough": "Brooklyn",
+"trips": 320
+},
+{
+"id": 77,
+"name": "East New York/Pennsylvania Avenue",
+"borough": "Brooklyn",
+"trips": 78
+},
+{
+"id": 78,
+"name": "East Tremont",
+"borough": "Bronx",
+"trips": 5
+},
+{
+"id": 79,
+"name": "East Village",
+"borough": "Manhattan",
+"trips": 3567
+},
+{
+"id": 80,
+"name": "East Williamsburg",
+"borough": "Brooklyn",
+"trips": 425
+},
+{
+"id": 81,
+"name": "Eastchester",
+"borough": "Bronx",
+"trips": 5
+},
+{
+"id": 82,
+"name": "Elmhurst",
+"borough": "Queens",
+"trips": 110
+},
+{
+"id": 83,
+"name": "Elmhurst/Maspeth",
+"borough": "Queens",
+"trips": 98
+},
+{
+"id": 84,
+"name": "Eltingville/Annadale/Prince's Bay",
+"borough": "Staten Island",
+"trips": 1
+},
+{
+"id": 85,
+"name": "Erasmus",
+"borough": "Brooklyn",
+"trips": 77
+},
+{
+"id": 86,
+"name": "Far Rockaway",
+"borough": "Queens",
+"trips": 63
+},
+{
+"id": 87,
+"name": "Financial District North",
+"borough": "Manhattan",
+"trips": 2919
+},
+{
+"id": 88,
+"name": "Financial District South",
+"borough": "Manhattan",
+"trips": 1032
+},
+{
+"id": 89,
+"name": "Flatbush/Ditmas Park",
+"borough": "Brooklyn",
+"trips": 168
+},
+{
+"id": 90,
+"name": "Flatiron",
+"borough": "Manhattan",
+"trips": 3881
+},
+{
+"id": 91,
+"name": "Flatlands",
+"borough": "Brooklyn",
+"trips": 90
+},
+{
+"id": 92,
+"name": "Flushing",
+"borough": "Queens",
+"trips": 75
+},
+{
+"id": 93,
+"name": "Flushing Meadows-Corona Park",
+"borough": "Queens",
+"trips": 1032
+},
+{
+"id": 94,
+"name": "Fordham South",
+"borough": "Bronx",
+"trips": 1
+},
+{
+"id": 95,
+"name": "Forest Hills",
+"borough": "Queens",
+"trips": 498
+},
+{
+"id": 96,
+"name": "Forest Park/Highland Park",
+"borough": "Queens",
+"trips": 20
+},
+{
+"id": 97,
+"name": "Fort Greene",
+"borough": "Brooklyn",
+"trips": 231
+},
+{
+"id": 98,
+"name": "Fresh Meadows",
+"borough": "Queens",
+"trips": 3
+},
+{
+"id": 100,
+"name": "Garment District",
+"borough": "Manhattan",
+"trips": 5100
+},
+{
+"id": 101,
+"name": "Glen Oaks",
+"borough": "Queens",
+"trips": 17
+},
+{
+"id": 102,
+"name": "Glendale",
+"borough": "Queens",
+"trips": 94
+},
+{
+"id": 106,
+"name": "Gowanus",
+"borough": "Brooklyn",
+"trips": 35
+},
+{
+"id": 107,
+"name": "Gramercy",
+"borough": "Manhattan",
+"trips": 5137
+},
+{
+"id": 108,
+"name": "Gravesend",
+"borough": "Brooklyn",
+"trips": 10
+},
+{
+"id": 109,
+"name": "Great Kills",
+"borough": "Staten Island",
+"trips": 2
+},
+{
+"id": 112,
+"name": "Greenpoint",
+"borough": "Brooklyn",
+"trips": 261
+},
+{
+"id": 113,
+"name": "Greenwich Village North",
+"borough": "Manhattan",
+"trips": 2193
+},
+{
+"id": 114,
+"name": "Greenwich Village South",
+"borough": "Manhattan",
+"trips": 1099
+},
+{
+"id": 115,
+"name": "Grymes Hill/Clifton",
+"borough": "Staten Island",
+"trips": 3
+},
+{
+"id": 116,
+"name": "Hamilton Heights",
+"borough": "Manhattan",
+"trips": 228
+},
+{
+"id": 117,
+"name": "Hammels/Arverne",
+"borough": "Queens",
+"trips": 27
+},
+{
+"id": 119,
+"name": "Highbridge",
+"borough": "Bronx",
+"trips": 9
+},
+{
+"id": 120,
+"name": "Highbridge Park",
+"borough": "Manhattan",
+"trips": 8
+},
+{
+"id": 121,
+"name": "Hillcrest/Pomonok",
+"borough": "Queens",
+"trips": 9
+},
+{
+"id": 122,
+"name": "Hollis",
+"borough": "Queens",
+"trips": 23
+},
+{
+"id": 123,
+"name": "Homecrest",
+"borough": "Brooklyn",
+"trips": 10
+},
+{
+"id": 124,
+"name": "Howard Beach",
+"borough": "Queens",
+"trips": 174
+},
+{
+"id": 125,
+"name": "Hudson Sq",
+"borough": "Manhattan",
+"trips": 1752
+},
+{
+"id": 126,
+"name": "Hunts Point",
+"borough": "Bronx",
+"trips": 2
+},
+{
+"id": 127,
+"name": "Inwood",
+"borough": "Manhattan",
+"trips": 39
+},
+{
+"id": 128,
+"name": "Inwood Hill Park",
+"borough": "Manhattan",
+"trips": 6
+},
+{
+"id": 129,
+"name": "Jackson Heights",
+"borough": "Queens",
+"trips": 154
+},
+{
+"id": 130,
+"name": "Jamaica",
+"borough": "Queens",
+"trips": 294
+},
+{
+"id": 2,
+"name": "Jamaica Bay",
+"borough": "Queens",
+"trips": 1
+},
+{
+"id": 131,
+"name": "Jamaica Estates",
+"borough": "Queens",
+"trips": 26
+},
+{
+"id": 133,
+"name": "Kensington",
+"borough": "Brooklyn",
+"trips": 25
+},
+{
+"id": 134,
+"name": "Kew Gardens",
+"borough": "Queens",
+"trips": 1602
+},
+{
+"id": 135,
+"name": "Kew Gardens Hills",
+"borough": "Queens",
+"trips": 44
+},
+{
+"id": 136,
+"name": "Kingsbridge Heights",
+"borough": "Bronx",
+"trips": 3
+},
+{
+"id": 137,
+"name": "Kips Bay",
+"borough": "Manhattan",
+"trips": 1565
+},
+{
+"id": 138,
+"name": "LaGuardia Airport",
+"borough": "Queens",
+"trips": 10371
+},
+{
+"id": 139,
+"name": "Laurelton",
+"borough": "Queens",
+"trips": 34
+},
+{
+"id": 140,
+"name": "Lenox Hill East",
+"borough": "Manhattan",
+"trips": 3031
+},
+{
+"id": 141,
+"name": "Lenox Hill West",
+"borough": "Manhattan",
+"trips": 3936
+},
+{
+"id": 142,
+"name": "Lincoln Square East",
+"borough": "Manhattan",
+"trips": 5821
+},
+{
+"id": 143,
+"name": "Lincoln Square West",
+"borough": "Manhattan",
+"trips": 2139
+},
+{
+"id": 144,
+"name": "Little Italy/NoLiTa",
+"borough": "Manhattan",
+"trips": 1621
+},
+{
+"id": 145,
+"name": "Long Island City/Hunters Point",
+"borough": "Queens",
+"trips": 3338
+},
+{
+"id": 146,
+"name": "Long Island City/Queens Plaza",
+"borough": "Queens",
+"trips": 354
+},
+{
+"id": 147,
+"name": "Longwood",
+"borough": "Bronx",
+"trips": 3
+},
+{
+"id": 148,
+"name": "Lower East Side",
+"borough": "Manhattan",
+"trips": 3342
+},
+{
+"id": 149,
+"name": "Madison",
+"borough": "Brooklyn",
+"trips": 7
+},
+{
+"id": 150,
+"name": "Manhattan Beach",
+"borough": "Brooklyn",
+"trips": 5
+},
+{
+"id": 151,
+"name": "Manhattan Valley",
+"borough": "Manhattan",
+"trips": 1809
+},
+{
+"id": 152,
+"name": "Manhattanville",
+"borough": "Manhattan",
+"trips": 112
+},
+{
+"id": 153,
+"name": "Marble Hill",
+"borough": "Manhattan",
+"trips": 4
+},
+{
+"id": 154,
+"name": "Marine Park/Floyd Bennett Field",
+"borough": "Brooklyn",
+"trips": 20
+},
+{
+"id": 155,
+"name": "Marine Park/Mill Basin",
+"borough": "Brooklyn",
+"trips": 24
+},
+{
+"id": 157,
+"name": "Maspeth",
+"borough": "Queens",
+"trips": 777
+},
+{
+"id": 158,
+"name": "Meatpacking/West Village West",
+"borough": "Manhattan",
+"trips": 2535
+},
+{
+"id": 159,
+"name": "Melrose South",
+"borough": "Bronx",
+"trips": 7
+},
+{
+"id": 160,
+"name": "Middle Village",
+"borough": "Queens",
+"trips": 387
+},
+{
+"id": 161,
+"name": "Midtown Center",
+"borough": "Manhattan",
+"trips": 16689
+},
+{
+"id": 162,
+"name": "Midtown East",
+"borough": "Manhattan",
+"trips": 11379
+},
+{
+"id": 163,
+"name": "Midtown North",
+"borough": "Manhattan",
+"trips": 12624
+},
+{
+"id": 164,
+"name": "Midtown South",
+"borough": "Manhattan",
+"trips": 9937
+},
+{
+"id": 165,
+"name": "Midwood",
+"borough": "Brooklyn",
+"trips": 23
+},
+{
+"id": 166,
+"name": "Morningside Heights",
+"borough": "Manhattan",
+"trips": 1406
+},
+{
+"id": 167,
+"name": "Morrisania/Melrose",
+"borough": "Bronx",
+"trips": 2
+},
+{
+"id": 168,
+"name": "Mott Haven/Port Morris",
+"borough": "Bronx",
+"trips": 26
+},
+{
+"id": 169,
+"name": "Mount Hope",
+"borough": "Bronx",
+"trips": 6
+},
+{
+"id": 170,
+"name": "Murray Hill",
+"borough": "Manhattan",
+"trips": 10385
+},
+{
+"id": 171,
+"name": "Murray Hill-Queens",
+"borough": "Queens",
+"trips": 5
+},
+{
+"id": 172,
+"name": "New Dorp/Midland Beach",
+"borough": "Staten Island",
+"trips": 1
+},
+{
+"id": 1,
+"name": "Newark Airport",
+"borough": "EWR",
+"trips": 9
+},
+{
+"id": 173,
+"name": "North Corona",
+"borough": "Queens",
+"trips": 12
+},
+{
+"id": 174,
+"name": "Norwood",
+"borough": "Bronx",
+"trips": 1
+},
+{
+"id": 175,
+"name": "Oakland Gardens",
+"borough": "Queens",
+"trips": 5
+},
+{
+"id": 177,
+"name": "Ocean Hill",
+"borough": "Brooklyn",
+"trips": 146
+},
+{
+"id": 178,
+"name": "Ocean Parkway South",
+"borough": "Brooklyn",
+"trips": 2
+},
+{
+"id": 179,
+"name": "Old Astoria",
+"borough": "Queens",
+"trips": 81
+},
+{
+"id": 180,
+"name": "Ozone Park",
+"borough": "Queens",
+"trips": 194
+},
+{
+"id": 181,
+"name": "Park Slope",
+"borough": "Brooklyn",
+"trips": 186
+},
+{
+"id": 182,
+"name": "Parkchester",
+"borough": "Bronx",
+"trips": 8
+},
+{
+"id": 184,
+"name": "Pelham Bay Park",
+"borough": "Bronx",
+"trips": 2
+},
+{
+"id": 185,
+"name": "Pelham Parkway",
+"borough": "Bronx",
+"trips": 2
+},
+{
+"id": 186,
+"name": "Penn Station/Madison Sq West",
+"borough": "Manhattan",
+"trips": 5210
+},
+{
+"id": 189,
+"name": "Prospect Heights",
+"borough": "Brooklyn",
+"trips": 228
+},
+{
+"id": 190,
+"name": "Prospect Park",
+"borough": "Brooklyn",
+"trips": 12
+},
+{
+"id": 188,
+"name": "Prospect-Lefferts Gardens",
+"borough": "Brooklyn",
+"trips": 282
+},
+{
+"id": 191,
+"name": "Queens Village",
+"borough": "Queens",
+"trips": 39
+},
+{
+"id": 192,
+"name": "Queensboro Hill",
+"borough": "Queens",
+"trips": 26
+},
+{
+"id": 193,
+"name": "Queensbridge/Ravenswood",
+"borough": "Queens",
+"trips": 170
+},
+{
+"id": 194,
+"name": "Randalls Island",
+"borough": "Manhattan",
+"trips": 100
+},
+{
+"id": 195,
+"name": "Red Hook",
+"borough": "Brooklyn",
+"trips": 497
+},
+{
+"id": 196,
+"name": "Rego Park",
+"borough": "Queens",
+"trips": 498
+},
+{
+"id": 197,
+"name": "Richmond Hill",
+"borough": "Queens",
+"trips": 1482
+},
+{
+"id": 198,
+"name": "Ridgewood",
+"borough": "Queens",
+"trips": 99
+},
+{
+"id": 200,
+"name": "Riverdale/North Riverdale/Fieldston",
+"borough": "Bronx",
+"trips": 5
+},
+{
+"id": 201,
+"name": "Rockaway Park",
+"borough": "Queens",
+"trips": 4
+},
+{
+"id": 202,
+"name": "Roosevelt Island",
+"borough": "Manhattan",
+"trips": 131
+},
+{
+"id": 203,
+"name": "Rosedale",
+"borough": "Queens",
+"trips": 28
+},
+{
+"id": 205,
+"name": "Saint Albans",
+"borough": "Queens",
+"trips": 45
+},
+{
+"id": 206,
+"name": "Saint George/New Brighton",
+"borough": "Staten Island",
+"trips": 2
+},
+{
+"id": 207,
+"name": "Saint Michaels Cemetery/Woodside",
+"borough": "Queens",
+"trips": 4
+},
+{
+"id": 208,
+"name": "Schuylerville/Edgewater Park",
+"borough": "Bronx",
+"trips": 6
+},
+{
+"id": 209,
+"name": "Seaport",
+"borough": "Manhattan",
+"trips": 747
+},
+{
+"id": 210,
+"name": "Sheepshead Bay",
+"borough": "Brooklyn",
+"trips": 17
+},
+{
+"id": 211,
+"name": "SoHo",
+"borough": "Manhattan",
+"trips": 1570
+},
+{
+"id": 212,
+"name": "Soundview/Bruckner",
+"borough": "Bronx",
+"trips": 6
+},
+{
+"id": 213,
+"name": "Soundview/Castle Hill",
+"borough": "Bronx",
+"trips": 5
+},
+{
+"id": 214,
+"name": "South Beach/Dongan Hills",
+"borough": "Staten Island",
+"trips": 2
+},
+{
+"id": 215,
+"name": "South Jamaica",
+"borough": "Queens",
+"trips": 68
+},
+{
+"id": 216,
+"name": "South Ozone Park",
+"borough": "Queens",
+"trips": 3236
+},
+{
+"id": 217,
+"name": "South Williamsburg",
+"borough": "Brooklyn",
+"trips": 32
+},
+{
+"id": 218,
+"name": "Springfield Gardens North",
+"borough": "Queens",
+"trips": 52
+},
+{
+"id": 219,
+"name": "Springfield Gardens South",
+"borough": "Queens",
+"trips": 160
+},
+{
+"id": 220,
+"name": "Spuyten Duyvil/Kingsbridge",
+"borough": "Bronx",
+"trips": 5
+},
+{
+"id": 221,
+"name": "Stapleton",
+"borough": "Staten Island",
+"trips": 1
+},
+{
+"id": 222,
+"name": "Starrett City",
+"borough": "Brooklyn",
+"trips": 45
+},
+{
+"id": 223,
+"name": "Steinway",
+"borough": "Queens",
+"trips": 166
+},
+{
+"id": 224,
+"name": "Stuy Town/Peter Cooper Village",
+"borough": "Manhattan",
+"trips": 524
+},
+{
+"id": 225,
+"name": "Stuyvesant Heights",
+"borough": "Brooklyn",
+"trips": 269
+},
+{
+"id": 226,
+"name": "Sunnyside",
+"borough": "Queens",
+"trips": 5029
+},
+{
+"id": 227,
+"name": "Sunset Park East",
+"borough": "Brooklyn",
+"trips": 13
+},
+{
+"id": 228,
+"name": "Sunset Park West",
+"borough": "Brooklyn",
+"trips": 66
+},
+{
+"id": 229,
+"name": "Sutton Place/Turtle Bay North",
+"borough": "Manhattan",
+"trips": 4879
+},
+{
+"id": 230,
+"name": "Times Sq/Theatre District",
+"borough": "Manhattan",
+"trips": 27016
+},
+{
+"id": 231,
+"name": "TriBeCa/Civic Center",
+"borough": "Manhattan",
+"trips": 3051
+},
+{
+"id": 232,
+"name": "Two Bridges/Seward Park",
+"borough": "Manhattan",
+"trips": 523
+},
+{
+"id": 233,
+"name": "UN/Turtle Bay South",
+"borough": "Manhattan",
+"trips": 7683
+},
+{
+"id": 234,
+"name": "Union Sq",
+"borough": "Manhattan",
+"trips": 4298
+},
+{
+"id": 235,
+"name": "University Heights/Morris Heights",
+"borough": "Bronx",
+"trips": 6
+},
+{
+"id": 236,
+"name": "Upper East Side North",
+"borough": "Manhattan",
+"trips": 6516
+},
+{
+"id": 237,
+"name": "Upper East Side South",
+"borough": "Manhattan",
+"trips": 5999
+},
+{
+"id": 238,
+"name": "Upper West Side North",
+"borough": "Manhattan",
+"trips": 4423
+},
+{
+"id": 239,
+"name": "Upper West Side South",
+"borough": "Manhattan",
+"trips": 6148
+},
+{
+"id": 241,
+"name": "Van Cortlandt Village",
+"borough": "Bronx",
+"trips": 4
+},
+{
+"id": 242,
+"name": "Van Nest/Morris Park",
+"borough": "Bronx",
+"trips": 5
+},
+{
+"id": 243,
+"name": "Washington Heights North",
+"borough": "Manhattan",
+"trips": 146
+},
+{
+"id": 244,
+"name": "Washington Heights South",
+"borough": "Manhattan",
+"trips": 199
+},
+{
+"id": 245,
+"name": "West Brighton",
+"borough": "Staten Island",
+"trips": 1
+},
+{
+"id": 246,
+"name": "West Chelsea/Hudson Yards",
+"borough": "Manhattan",
+"trips": 2277
+},
+{
+"id": 247,
+"name": "West Concourse",
+"borough": "Bronx",
+"trips": 18
+},
+{
+"id": 248,
+"name": "West Farms/Bronx River",
+"borough": "Bronx",
+"trips": 2
+},
+{
+"id": 249,
+"name": "West Village",
+"borough": "Manhattan",
+"trips": 1828
+},
+{
+"id": 250,
+"name": "Westchester Village/Unionport",
+"borough": "Bronx",
+"trips": 4
+},
+{
+"id": 251,
+"name": "Westerleigh",
+"borough": "Staten Island",
+"trips": 1
+},
+{
+"id": 252,
+"name": "Whitestone",
+"borough": "Queens",
+"trips": 14
+},
+{
+"id": 253,
+"name": "Willets Point",
+"borough": "Queens",
+"trips": 7
+},
+{
+"id": 254,
+"name": "Williamsbridge/Olinville",
+"borough": "Bronx",
+"trips": 8
+},
+{
+"id": 255,
+"name": "Williamsburg (North Side)",
+"borough": "Brooklyn",
+"trips": 435
+},
+{
+"id": 256,
+"name": "Williamsburg (South Side)",
+"borough": "Brooklyn",
+"trips": 585
+},
+{
+"id": 257,
+"name": "Windsor Terrace",
+"borough": "Brooklyn",
+"trips": 23
+},
+{
+"id": 258,
+"name": "Woodhaven",
+"borough": "Queens",
+"trips": 127
+},
+{
+"id": 259,
+"name": "Woodlawn/Wakefield",
+"borough": "Bronx",
+"trips": 3
+},
+{
+"id": 260,
+"name": "Woodside",
+"borough": "Queens",
+"trips": 537
+},
+{
+"id": 261,
+"name": "World Trade Center",
+"borough": "Manhattan",
+"trips": 2751
+},
+{
+"id": 262,
+"name": "Yorkville East",
+"borough": "Manhattan",
+"trips": 4309
+},
+{
+"id": 263,
+"name": "Yorkville West",
+"borough": "Manhattan",
+"trips": 4254
+}
+]

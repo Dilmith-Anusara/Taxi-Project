@@ -1,7 +1,12 @@
 """Tests for src/service.py. The service runs on the tiny model from conftest.py, not on mlflow.db."""
 
+from pathlib import Path
+
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
+
+MODEL_COPY = Path(__file__).resolve().parents[1] / "model"
 
 
 @pytest.fixture(scope="module")
@@ -88,7 +93,13 @@ def test_health_says_ok(client):
     assert response.json()["status"] == "ok"
 
 
-def test_the_main_address_opens_the_docs_page(client):
+def test_the_main_address_opens_the_page(client):
     reply = client.get("/")
     assert reply.status_code == 200
-    assert reply.url.path == "/docs"
+    assert "How long is a taxi to JFK?" in reply.text
+
+
+def test_the_page_lists_exactly_the_zones_of_the_model_copy(client):
+    on_page = [area["id"] for area in client.get("/zones.json").json()]
+    in_model = pd.read_parquet(MODEL_COPY / "artifacts" / "zone_table.parquet")["zone"]
+    assert sorted(on_page) == sorted(in_model)
